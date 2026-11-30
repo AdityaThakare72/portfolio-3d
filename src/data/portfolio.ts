@@ -182,7 +182,7 @@ const projectDefs: ProjectDef[] = [
     label: 'Industrial Equipment Maintenance',
     shortLabel: 'Equipment Maintenance',
     description:
-      'XGBoost predictive maintenance classifier, 98.3% accuracy and 91.2% F1 on imbalanced sensor data (scale_pos_weight). DVC pipeline, MLflow tracking, FastAPI inference API in Docker on Render, Streamlit dashboard, GitHub Actions CI (ruff + pytest).',
+      'XGBoost predictive maintenance classifier, 98.4% accuracy and 91.6% F1 on imbalanced sensor data (scale_pos_weight). DVC pipeline, MLflow tracking, FastAPI inference API in Docker on Render, Streamlit dashboard, GitHub Actions CI (ruff + pytest).',
     links: {
       live: 'https://industrial-equipment-maintenance.streamlit.app/',
       source: 'https://github.com/AdityaThakare72/Industrial_Equipment_Maintenance',
@@ -193,7 +193,7 @@ const projectDefs: ProjectDef[] = [
     story: {
       problem: 'Unplanned manufacturing downtime is expensive.',
       decision: 'XGBoost over neural alternatives for tabular sensor data in a low-data regime.',
-      outcome: '98.3% accuracy and 91.2% F1 on imbalanced sensor data, with scale_pos_weight tuning.',
+      outcome: '98.4% accuracy and 91.6% F1 on imbalanced sensor data, with scale_pos_weight tuning.',
     },
   },
   {
