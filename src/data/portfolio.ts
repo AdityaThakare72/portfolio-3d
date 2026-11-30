@@ -154,7 +154,7 @@ const projectDefs: ProjectDef[] = [
       decision:
         'Put every model behind one DecisionModel interface with the same metrics and p50/p95 latency, and fine-tuned Laya on the task instead of relying on zero-shot.',
       outcome:
-        'On a synthetic benchmark, fine-tuned Laya beat the Gemini router by 25 points on exact match (0.76 vs 0.51), ~21x faster and ~80x cheaper; XGBoost matched it (0.736 vs 0.720) at ~300x smaller.',
+        'On a synthetic benchmark, fine-tuned Laya beat the Gemini router by 25 points on exact match (0.76 vs 0.51), 16–21x faster and ~80x cheaper; XGBoost matched it (0.736 vs 0.720) at ~300x smaller.',
     },
     tags: ['Hugging Face', 'LangGraph', 'BERT', 'XGBoost', 'Gemini API', 'Python'],
   },
