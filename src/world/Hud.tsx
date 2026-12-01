@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AVAILABILITY, HEADLINE, SUMMARY, nodeById, type Node } from '../data/portfolio'
+import NoteForm from '../components/page/NoteForm'
+import { useNotesEnabled } from '../hooks/notes'
 import { useView } from '../hooks/useView'
 import { BUG_COUNT, TOKEN_COUNT, useGame } from './game'
 import GuideChat from './GuideChat'
@@ -109,6 +111,7 @@ function InfoCard() {
               <p className="font-semibold text-sky-700">Aditya Thakare · {HEADLINE}</p>
               <p className="mt-1 text-sm leading-relaxed text-slate-700">{SUMMARY}</p>
               <p className="mt-2 text-xs font-medium text-amber-700">{AVAILABILITY}</p>
+              <LeaveNoteButton />
             </div>
           )}
           {items.map((n) => (
@@ -117,6 +120,51 @@ function InfoCard() {
         </div>
       )}
     </section>
+  )
+}
+
+function LeaveNoteButton() {
+  const enabled = useNotesEnabled()
+  const setNoteOpen = useWorld((s) => s.setNoteOpen)
+  if (!enabled) return null
+  return (
+    <button
+      type="button"
+      onClick={() => setNoteOpen(true)}
+      className="mt-3 cursor-pointer rounded-full bg-sky-600 px-3 py-1 text-xs font-semibold text-white hover:bg-sky-500"
+    >
+      ✉ Leave Aditya a note
+    </button>
+  )
+}
+
+function NoteModal() {
+  const open = useWorld((s) => s.noteOpen)
+  const setOpen = useWorld((s) => s.setNoteOpen)
+  if (!open) return null
+  return (
+    <div
+      className="pointer-events-auto absolute inset-0 z-30 flex items-center justify-center bg-slate-900/40 p-4"
+      onClick={() => setOpen(false)}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setOpen(false)
+      }}
+    >
+      <div
+        role="dialog"
+        aria-label="Leave a note"
+        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-lg font-bold text-slate-900">Leave a note</h2>
+          <button type="button" onClick={() => setOpen(false)} className="cursor-pointer rounded-md px-2 py-1 text-sm text-slate-500 hover:bg-slate-100">
+            Close
+          </button>
+        </div>
+        <NoteForm from="island" light />
+      </div>
+    </div>
   )
 }
 
@@ -309,6 +357,7 @@ export default function Hud() {
       {touchScreen && !chatOpen && <Joystick />}
       <GuideChat />
       {places && <Places onClose={() => setPlaces(false)} />}
+      <NoteModal />
     </div>
   )
 }

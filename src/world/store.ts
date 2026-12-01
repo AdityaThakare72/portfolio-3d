@@ -34,6 +34,9 @@ interface WorldState {
   chatOpen: boolean
   chat: ChatMessage[]
   setChatOpen: (open: boolean) => void
+  // "Leave a note" form on the island
+  noteOpen: boolean
+  setNoteOpen: (open: boolean) => void
   addChat: (m: ChatMessage) => void
   setNearby: (id: string | null) => void
   teleport: (id: string) => void
@@ -50,6 +53,8 @@ export const useWorld = create<WorldState>((set) => ({
   chatOpen: false,
   chat: [],
   setChatOpen: (chatOpen) => set({ chatOpen }),
+  noteOpen: false,
+  setNoteOpen: (noteOpen) => set({ noteOpen }),
   addChat: (m) => set((s) => ({ chat: [...s.chat, m] })),
   setNearby: (nearby) => set({ nearby }),
   teleport: (teleportTo) => set({ teleportTo }),
