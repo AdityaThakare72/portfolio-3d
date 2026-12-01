@@ -589,6 +589,15 @@ export const projectStats = {
   onGithub: projectDefs.filter((p) => !isDeployed(p) && p.links?.source).length,
 }
 
+// Open-source PRs, counted from the 'oss' entries: when a PR is merged,
+// change its prStatus to 'merged' and every count on the site follows
+const ossPrs = infoDefs.filter((d) => d.kind === 'oss')
+export const ossStats = {
+  total: ossPrs.length,
+  merged: ossPrs.filter((d) => d.prStatus === 'merged').length,
+  open: ossPrs.filter((d) => d.prStatus === 'open').length,
+}
+
 export const nodes: Node[] = [
   ...projectNodes,
   ...categoryNodes,

@@ -7,6 +7,7 @@ import {
   edges,
   nodeById,
   projectStats,
+  ossStats,
   nodes,
   type Node,
 } from '../../data/portfolio'
@@ -53,8 +54,15 @@ const stats = [
     label: 'deployed AI systems, 1 in client production',
     note: projectStats.onGithub ? `+${projectStats.onGithub} more projects on GitHub` : undefined,
   },
-  // Update by hand when a PR is merged or a new one is opened
-  { value: '3', label: 'upstream PRs (1 merged, 2 open)' },
+  {
+    value: `${ossStats.total}`,
+    label: `upstream PRs (${[
+      ossStats.merged && `${ossStats.merged} merged`,
+      ossStats.open && `${ossStats.open} open`,
+    ]
+      .filter(Boolean)
+      .join(', ')})`,
+  },
   { value: '70K', label: 'chunks from 1,000+ acts in the legal RAG index' },
 ]
 
