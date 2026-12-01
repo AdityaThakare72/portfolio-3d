@@ -31,8 +31,7 @@ The 3D code only downloads when someone opens it, so the page loads fast.
 
 ## 1. Adding a new project
 
-**File:** `src/data/portfolio.ts` — find `const projectDefs` (around
-line 102). It's a list of 7 project blocks, in display order. Copy one,
+**File:** `src/data/portfolio.ts` — find `const projectDefs`. It's the list of project blocks, in display order. Copy one,
 paste it before the closing `]`, and edit:
 
 ```ts
@@ -80,7 +79,7 @@ of buttons.
 and the readable page then show an "In progress" badge. Delete that one line when
 the project is done.
 
-**Connect it to skills.** Find `const projectSkillEdges` (around line 577).
+**Connect it to skills.** Find `const projectSkillEdges`.
 Each row is `['project-id', ['skill-id', 'skill-id', ...]]`. Add a row:
 
 ```ts
@@ -90,8 +89,7 @@ Each row is `['project-id', ['skill-id', 'skill-id', ...]]`. Add a row:
 The skill IDs must already exist (see section 3 for the full list of
 skill IDs — or search the file for the skill's label).
 
-**Connect it to categories.** Find `const projectCategoryEdges` (around
-line 589) and add:
+**Connect it to categories.** Find `const projectCategoryEdges` and add:
 
 ```ts
   ['my-new-project', ['cat-genai', 'cat-backend']],
@@ -128,8 +126,7 @@ edge is silently skipped — but keep the file clean anyway.
 
 ## 3. Adding a new skill
 
-**File:** `src/data/portfolio.ts` — find `const categoryDefs` (around
-line 227). Each category has a `skills:` list. Add yours to the right
+**File:** `src/data/portfolio.ts` — find `const categoryDefs`. Each category has a `skills:` list. Add yours to the right
 category:
 
 Before:
@@ -170,8 +167,7 @@ listing all happen automatically.
 
 ## 4. Adding a new blog post
 
-**File:** `src/data/portfolio.ts` — find `const blogDefs` (around line
-364). Copy a block, paste before the closing `]`:
+**File:** `src/data/portfolio.ts` — find `const blogDefs`. Copy a block, paste before the closing `]`:
 
 ```ts
   {
@@ -187,7 +183,7 @@ listing all happen automatically.
 ```
 
 Optionally connect it to a related skill in `const blogSkillEdges`
-(around line 601):
+:
 
 ```ts
   { source: 'blog-my-topic', target: 'llm' },
@@ -197,8 +193,7 @@ Optionally connect it to a related skill in `const blogSkillEdges`
 
 ## 5. Adding a new certification
 
-**File:** `src/data/portfolio.ts` — find `const certDefs` (around line
-425). All certification data lives in that list. Copy a block:
+**File:** `src/data/portfolio.ts` — find `const certDefs`. All certification data lives in that list. Copy a block:
 
 ```ts
   {
@@ -215,7 +210,7 @@ Optionally connect it to a related skill in `const blogSkillEdges`
 The `description` follows the pattern `Course Name — Issuer · Month Year`
 and is what shows in the panel and on the readable page. `credentialId` shows under
 it, and `links.live` becomes the "View" button. Optionally connect it to a
-skill in `const certSkillEdges` (around line 608):
+skill in `const certSkillEdges`:
 
 ```ts
   { source: 'cert-aws-ml', target: 'sklearn' },
@@ -232,8 +227,7 @@ a `kind`, which decides where it shows up on the readable page, in the
 | `kind` | Blocks today | Shown in |
 |---|---|---|
 | `'experience'` | `neon-ai`, `experience` (MITU) | Experience (in list order) |
-| `'oss'` | `oss-caura-fleet` | Open source |
-| `'teaching'` | `teaching` | Teaching |
+| `'oss'` | `oss-caura-fleet`, `oss-langchain-mongodb-486`, `oss-langchain-mongodb-487` | Open source (with a Merged / Open badge from `prStatus`) |
 | `'education'` | `edu-cdac`, `edu-sppu` | Education |
 
 A job has a `role`, its dates in `description`, and a `highlights` list
@@ -262,19 +256,16 @@ the file, like the `neon-ai` ones.
 
 ---
 
-## 6b. Adding a workshop / FDP
+## 6b. Workshops (job matcher only)
 
-**File:** `src/data/workshops.ts` — one line per workshop, oldest first.
-Add a line at the bottom of the list:
+`src/data/workshops.ts` lists your workshops and FDPs. The site no longer
+shows them; the AI job matcher still reads the workshop and institution
+counts, so it can answer job descriptions that ask for training or
+mentoring experience. Add a line at the bottom when you run a new one:
 
 ```ts
   { year: 2026, dates: '12 Jan – 14 Jan', topic: 'Generative AI', venue: 'COEP, Pune' },
 ```
-
-The Teaching panel, the readable page's "Teaching" section and every
-"60+ workshops / 30+ institutions" line on the site are calculated from
-this list automatically. The numbers are rounded down to the nearest
-ten with a "+", so they never overstate.
 
 ---
 
@@ -289,7 +280,7 @@ between the `>` and `<` or inside the quotes):
 | Summary paragraph (readable page + About modal) | `src/data/portfolio.ts` | `export const SUMMARY` |
 | "Open to … roles" availability line (everywhere) | `src/data/portfolio.ts` | `export const AVAILABILITY` |
 | Stat tiles on the readable page | `src/components/page/ReadablePage.tsx` | `const stats = [` |
-| Stat line on the 3D landing | `src/components/ui/HeroOverlay.tsx` | `3+ years · … deployed AI systems · ...` |
+| Stat line on the 3D landing | `src/components/ui/HeroOverlay.tsx` | `3+ years in applied AI · …` |
 | Page title, description, social share tags | `index.html` | `<title>`, `og:*`, `twitter:*` (site URL is `https://adityathakare.vercel.app`) |
 
 The "deployed AI systems" number counts itself: a project in
@@ -298,9 +289,9 @@ project (no links); a job in `infoDefs` counts when it has
 `inProduction: true`. Projects marked `status: 'in-progress'` never count. Add a
 live link to a new project and the number goes up everywhere.
 
-The "2,000+ students & faculty" figure is typed in the files above; the
-workshop and institution counts next to it come from
-`src/data/workshops.ts` (section 6b).
+The "upstream PRs" number counts the `kind: 'oss'` blocks, split by
+their `prStatus`, so a merged PR is a one-word edit. The "3+ years" and
+"70K chunks" tiles are typed by hand in `const stats = [`.
 
 ---
 
@@ -357,7 +348,7 @@ export const COLORS = {
   category: '#a78bfa',     // skill categories; skills use a darker shade
   blog: '#f472b6',         // blog posts (pink)
   cert: '#34d399',         // certifications (emerald)
-  info: '#fbbf24',         // experience, teaching, education (amber)
+  info: '#fbbf24',         // experience, open source, education (amber)
   edge: 'rgba(148,163,184,0.1)',
   text: '#f1f5f9',
   accent: '#38bdf8',

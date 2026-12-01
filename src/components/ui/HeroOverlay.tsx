@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { AVAILABILITY, HEADLINE, TAGLINE, projectStats } from '../../data/portfolio'
+import { AVAILABILITY, HEADLINE, TAGLINE, ossStats, projectStats } from '../../data/portfolio'
 import { useGraphStore } from '../../hooks/useGraphStore'
 
 const socials = [
@@ -30,7 +30,8 @@ export default function HeroOverlay() {
           {HEADLINE} · {TAGLINE}
         </p>
         <p className="mt-3 px-4 text-sm tracking-wide text-slate-400">
-          3+ years in applied AI · {projectStats.deployed} deployed AI systems · 3 upstream PRs
+          3+ years in applied AI · {projectStats.deployed} deployed AI systems · {ossStats.total}{' '}
+          upstream PRs
         </p>
         <p className="mt-2 px-4 text-sm font-medium tracking-wide text-amber-300">
           {AVAILABILITY}

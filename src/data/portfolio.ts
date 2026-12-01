@@ -163,7 +163,7 @@ const projectDefs: ProjectDef[] = [
     label: 'Conversational Legal Agent',
     shortLabel: 'Legal Agent',
     description:
-      'Conversational RAG agent for Indian law that answers with cited sources. Knowledge base of about 70K chunks across 1,000+ Indian acts, including the 2023 criminal codes (BNS, BNSS, BSA). Hybrid retrieval (BM25 plus vector search, merged with Reciprocal Rank Fusion), category filtering, a classifier and a reranker, with streaming answers. Gemini embeddings, ChromaDB; deployed on Streamlit Community Cloud. The same retriever is also exposed as an MCP server.',
+      'Conversational RAG agent for Indian law that answers with cited sources. Knowledge base of about 70K chunks across 1,000+ Indian acts, including the 2023 criminal codes (BNS, BNSS, BSA). Hybrid retrieval (BM25 plus vector search, merged with Reciprocal Rank Fusion), then a classifier filter and a Gemini reranker, with streaming answers. Gemini embeddings, ChromaDB; first self-hosted on DigitalOcean with Nginx, SSL and systemd, now on Streamlit Community Cloud. The same retriever is also exposed as an MCP server.',
     links: {
       live: 'https://legal-agent-i.streamlit.app/',
       source: 'https://github.com/AdityaThakare72/Legal-Agent-v2',
@@ -173,8 +173,8 @@ const projectDefs: ProjectDef[] = [
     mediaNote: 'Recorded from the live demo · sped up 2.3×',
     story: {
       problem: "Legal information is hard to access for people who can't afford a legal consultation.",
-      decision: 'Hybrid BM25 + vector retrieval fused with Reciprocal Rank Fusion, because legal questions mix exact section numbers (keyword search) with plain-language meaning (vector search).',
-      outcome: 'Grew the knowledge base from ~4K to ~70K chunks; deployed and publicly usable with source citations on every answer.',
+      decision: 'Hybrid BM25 + vector retrieval fused with Reciprocal Rank Fusion, because legal questions mix exact section numbers (keyword search) with plain-language meaning (vector search). Then measured it with a 78-question retrieval eval instead of assuming it works.',
+      outcome: 'Grew the knowledge base from ~4K to ~70K chunks, with source citations on every answer. The eval caught a broken BM25 tokenizer and 2,718 mislabelled chunks (fixed and excluded). Measured on the retriever alone, vector search still beat hybrid (MRR@10 0.56 vs 0.47), so the next step is an end-to-end eval with the reranker before changing the live retriever.',
     },
   },
   {
@@ -587,6 +587,17 @@ export const projectStats = {
     projectDefs.filter(isDeployed).length + infoDefs.filter((d) => d.inProduction).length,
   // Other projects with public code, built or still in progress
   onGithub: projectDefs.filter((p) => !isDeployed(p) && p.links?.source).length,
+  // Client systems in production (jobs with inProduction)
+  inProduction: infoDefs.filter((d) => d.inProduction).length,
+}
+
+// Open-source PRs, counted from the 'oss' entries: when a PR is merged,
+// change its prStatus to 'merged' and every count on the site follows
+const ossPrs = infoDefs.filter((d) => d.kind === 'oss')
+export const ossStats = {
+  total: ossPrs.length,
+  merged: ossPrs.filter((d) => d.prStatus === 'merged').length,
+  open: ossPrs.filter((d) => d.prStatus === 'open').length,
 }
 
 export const nodes: Node[] = [

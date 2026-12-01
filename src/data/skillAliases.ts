@@ -2,7 +2,6 @@
 // skill's own label. Only add true synonyms — a match should never claim a
 // skill that isn't on the site. Keys are skill ids from portfolio.ts.
 export const skillAliases: Record<string, string[]> = {
-  sql: ['mysql'],
   rag: ['retrieval-augmented generation', 'retrieval augmented generation'],
   'agentic-ai': ['agentic', 'ai agents', 'llm agents', 'multi-agent', 'multi agent'],
   llm: ['llm', 'large language model', 'large language models'],
