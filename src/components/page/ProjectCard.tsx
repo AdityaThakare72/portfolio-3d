@@ -1,5 +1,5 @@
 import type { Node } from '../../data/portfolio'
-import { openInGraph } from '../../hooks/navigation'
+import { openInWorld } from '../../hooks/navigation'
 import { Badge, body, card, chip, muted, primaryButton, secondaryButton, strong, textLink } from './ui'
 
 export function ProjectCard({ project: p }: { project: Node }) {
@@ -79,10 +79,10 @@ export function ProjectCard({ project: p }: { project: Node }) {
         )}
         <button
           type="button"
-          onClick={() => openInGraph(p.id)}
+          onClick={() => openInWorld(p.id)}
           className={`cursor-pointer text-sm ${textLink}`}
         >
-          See it in 3D →
+          Visit it on the 3D island →
         </button>
       </div>
       {isStreamlit && (
