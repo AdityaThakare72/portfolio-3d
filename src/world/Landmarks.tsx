@@ -207,7 +207,9 @@ function ResearchLab() {
         </mesh>
       </RigidBody>
       <Box p={[0, 1.2, 0.3]} s={[1.6, 2.4, 0.2]} c={P.accent} emissive={P.accent} glow={0.3} />
-      <Cyl p={[0, 0.5, 3.3]} rt={1.2} rb={1.2} h={1} c={P.wood} seg={10} />
+      <RigidBody type="fixed" colliders="hull">
+        <Cyl p={[0, 0.5, 3.3]} rt={1.2} rb={1.2} h={1} c={P.wood} seg={10} />
+      </RigidBody>
       {robots.map(([x, z, c, name]) => (
         <group key={name} position={[x, 0, z]}>
           <Cyl p={[0, 0.7, 0]} rt={0.4} rb={0.5} h={1.4} c={c} />
