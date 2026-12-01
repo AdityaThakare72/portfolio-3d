@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { pageAnchor } from '../../data/portfolio'
+import { pageAnchor, type Node } from '../../data/portfolio'
 import { aiMatchEnabled, fetchAiMatch, type AiMatch, type Status } from '../../hooks/aiMatch'
 import { matchJob } from '../../hooks/jobMatch'
 import { useGraphStore } from '../../hooks/useGraphStore'
@@ -28,6 +28,23 @@ const STATUS = {
       'border-slate-300 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-400',
   },
 } satisfies Record<Status, { icon: string; label: string; className: string }>
+
+// The keyword match is strict on purpose; related tools (MySQL for SQL) are
+// left to the AI analysis, which marks them "partial" with a reason
+// Open-source PRs to the same repo share a label; their shortLabel adds the PR number
+const workLabel = (n: Node) => (n.kind === 'oss' && n.shortLabel) || n.label
+
+function RelatedNote({ aiEnabled, hasAi }: { aiEnabled: boolean; hasAi: boolean }) {
+  return (
+    <span className={`mt-2 block text-xs font-normal ${muted}`}>
+      {hasAi
+        ? 'Related experience (e.g. MySQL → SQL) is covered in the AI analysis above.'
+        : aiEnabled
+          ? 'Related experience (e.g. MySQL → SQL) is judged by the AI analysis: click “Analyze fit with AI” above.'
+          : 'Only exact skill names count here, so related tools (e.g. MySQL for SQL) are not matched.'}
+    </span>
+  )
+}
 
 function AiResult({ ai }: { ai: AiMatch }) {
   const count = (s: Status) => ai.requirements.filter((r) => r.status === s).length
@@ -64,14 +81,14 @@ function AiResult({ ai }: { ai: AiMatch }) {
                         href={pageAnchor(n)}
                         className="rounded-full border border-sky-500/40 px-2 py-0.5 text-[11px] text-sky-700 hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-sky-400/10"
                       >
-                        {n.label}
+                        {workLabel(n)}
                       </a>
                     ) : (
                       <span
                         key={n.id}
                         className="rounded-full border border-slate-300 px-2 py-0.5 text-[11px] text-slate-600 dark:border-slate-700 dark:text-slate-400"
                       >
-                        {n.label}
+                        {workLabel(n)}
                       </span>
                     ),
                   )}
@@ -90,7 +107,7 @@ function AiResult({ ai }: { ai: AiMatch }) {
             {ai.topProjects.map(({ project, reason }) => (
               <li key={project.id}>
                 <a href={pageAnchor(project)} className={`font-semibold ${textLink}`}>
-                  {project.label}
+                  {workLabel(project)}
                 </a>
                 <span className={muted}> — {reason}</span>
               </li>
@@ -177,7 +194,7 @@ export default function JobMatch() {
       />
       <p className={`mt-1 text-xs ${muted}`}>
         The instant keyword match runs in your browser, and nothing is sent
-        anywhere. It only knows the skills listed on this page.
+        anywhere. It only matches the exact skills listed on this page.
       </p>
 
       {aiEnabled && (
@@ -204,15 +221,14 @@ export default function JobMatch() {
 
       {result && (
         <div className="mt-5" aria-live="polite">
-          {ai && (
-            <h4 className={`mb-3 text-xs font-semibold uppercase tracking-wider ${muted}`}>
-              Keyword match
-            </h4>
-          )}
+          <h4 className={`mb-3 text-xs font-semibold uppercase tracking-wider ${muted}`}>
+            Exact skill matches
+          </h4>
           {result.skills.length === 0 ? (
             <p className={`text-sm ${body}`}>
               No skills from my list found in this text. Try pasting the
               requirements section.
+              <RelatedNote aiEnabled={aiEnabled} hasAi={!!ai} />
             </p>
           ) : (
             <>
@@ -235,6 +251,7 @@ export default function JobMatch() {
                   </span>
                 ))}
               </div>
+              <RelatedNote aiEnabled={aiEnabled} hasAi={!!ai} />
               {result.evidence.length > 0 && (
                 <>
                   <h4 className={`mt-5 text-xs font-semibold uppercase tracking-wider ${muted}`}>
@@ -243,7 +260,7 @@ export default function JobMatch() {
                   <ul className={`mt-2 space-y-1.5 text-sm ${body}`}>
                     {result.evidence.map(({ project, skills }) => (
                       <li key={project.id}>
-                        <span className={`font-semibold ${strong}`}>{project.label}</span>
+                        <span className={`font-semibold ${strong}`}>{workLabel(project)}</span>
                         <span className={muted}> — {skills.map((s) => s.label).join(', ')}</span>
                       </li>
                     ))}
