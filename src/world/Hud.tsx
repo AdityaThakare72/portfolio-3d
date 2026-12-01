@@ -1,0 +1,250 @@
+import { useEffect, useRef, useState } from 'react'
+import { AVAILABILITY, HEADLINE, SUMMARY, nodeById, type Node } from '../data/portfolio'
+import { useView } from '../hooks/useView'
+import { landmarkById, landmarks } from './landmarks'
+import { useWorld } from './store'
+
+const btn =
+  'pointer-events-auto cursor-pointer rounded-full bg-white/90 px-3.5 py-1.5 text-sm font-semibold text-slate-800 shadow-md backdrop-blur transition hover:bg-white'
+
+const prNumber = (n: Node) => n.links?.source?.match(/pull\/(\d+)/)?.[1]
+
+// Where "Read more" goes on the readable page
+function pageSection(n: Node) {
+  if (n.type === 'project') return `project-${n.id}`
+  if (n.kind === 'oss') return 'open-source'
+  if (n.kind === 'education') return 'education'
+  return 'experience'
+}
+
+function NodeBlock({ n }: { n: Node }) {
+  const link = 'font-semibold text-sky-700 hover:underline'
+  if (n.kind === 'education') {
+    return (
+      <p className="text-sm text-slate-700">
+        <span className="font-semibold text-slate-900">{n.label}</span>: {n.description}
+      </p>
+    )
+  }
+  const pr = prNumber(n)
+  return (
+    <div>
+      <h3 className="font-semibold text-slate-900">
+        {n.role && n.kind === 'experience' ? `${n.role} · ${n.label}` : n.label}
+        {pr && <span className="font-normal text-slate-500"> #{pr}</span>}
+        {n.prStatus && (
+          <span
+            className={`ml-2 rounded-full px-2 py-0.5 text-xs font-medium ${
+              n.prStatus === 'merged' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'
+            }`}
+          >
+            {n.prStatus === 'merged' ? 'Merged' : 'Open, awaiting review'}
+          </span>
+        )}
+        {n.status === 'in-progress' && (
+          <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">In progress</span>
+        )}
+      </h3>
+      <p className="mt-1 text-sm leading-relaxed text-slate-700">{n.description}</p>
+      {n.highlights && (
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
+          {n.highlights.slice(0, 3).map((h) => (
+            <li key={h}>{h}</li>
+          ))}
+        </ul>
+      )}
+      {n.story && <p className="mt-2 text-sm text-slate-700"><span className="font-semibold text-slate-900">Outcome:</span> {n.story.outcome}</p>}
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        {n.links?.live && (
+          <a href={n.links.live} target="_blank" rel="noreferrer" className={link}>
+            Live demo ↗
+          </a>
+        )}
+        {n.links?.source && (
+          <a href={n.links.source} target="_blank" rel="noreferrer" className={link}>
+            {pr ? `PR #${pr}` : 'Source code'} ↗
+          </a>
+        )}
+        <button type="button" onClick={() => useView.getState().setView('page', pageSection(n))} className={`cursor-pointer ${link}`}>
+          Read on the page →
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function InfoCard() {
+  const nearby = useWorld((s) => s.nearby)
+  const l = nearby ? landmarkById.get(nearby) : undefined
+  // On phones the card starts folded so the island stays visible
+  const narrow = () => window.innerWidth < 640
+  const [collapsed, setCollapsed] = useState(narrow)
+  useEffect(() => setCollapsed(narrow()), [nearby])
+  if (!l) return null
+  const items = l.nodeIds.map((id) => nodeById.get(id)).filter((n): n is Node => !!n)
+  return (
+    <section
+      aria-live="polite"
+      className="pointer-events-auto absolute inset-x-3 top-16 max-h-[45vh] overflow-y-auto rounded-2xl bg-white/95 p-4 shadow-xl backdrop-blur sm:inset-x-auto sm:right-4 sm:top-20 sm:max-h-[70vh] sm:w-[380px]"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900">{l.title}</h2>
+          <p className="text-xs text-slate-500">{l.tagline}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setCollapsed((c) => !c)}
+          className="cursor-pointer rounded-md px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100"
+        >
+          {collapsed ? 'Show' : 'Hide'}
+        </button>
+      </div>
+      {!collapsed && (
+        <div className="mt-3 space-y-4">
+          {l.id === 'home' && (
+            <div>
+              <p className="font-semibold text-sky-700">Aditya Thakare · {HEADLINE}</p>
+              <p className="mt-1 text-sm leading-relaxed text-slate-700">{SUMMARY}</p>
+              <p className="mt-2 text-xs font-medium text-amber-700">{AVAILABILITY}</p>
+            </div>
+          )}
+          {items.map((n) => (
+            <NodeBlock key={n.id} n={n} />
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function Places({ onClose }: { onClose: () => void }) {
+  const teleport = useWorld((s) => s.teleport)
+  return (
+    <div className="pointer-events-auto absolute inset-0 z-30 flex items-center justify-center bg-slate-900/40 p-4" onClick={onClose}>
+      <div className="w-full max-w-sm rounded-2xl bg-white p-4 shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Places">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold text-slate-900">Jump to a place</h2>
+          <button type="button" onClick={onClose} className="cursor-pointer rounded-md px-2 py-1 text-sm text-slate-500 hover:bg-slate-100">
+            Close
+          </button>
+        </div>
+        <ul className="mt-3 space-y-1">
+          {landmarks.map((l) => (
+            <li key={l.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  teleport(l.id)
+                  onClose()
+                }}
+                className="w-full cursor-pointer rounded-xl px-3 py-2 text-left hover:bg-sky-50"
+              >
+                <span className="block font-semibold text-slate-900">{l.title}</span>
+                <span className="block text-xs text-slate-500">{l.tagline}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  )
+}
+
+// On-screen joystick for touch screens: up/down drives, left/right steers
+function Joystick() {
+  const setTouch = useWorld((s) => s.setTouch)
+  const pad = useRef<HTMLDivElement>(null)
+  const [knob, setKnob] = useState({ x: 0, y: 0 })
+  const active = useRef<number | null>(null)
+  const R = 48
+  const move = (e: React.PointerEvent) => {
+    if (active.current !== e.pointerId || !pad.current) return
+    const r = pad.current.getBoundingClientRect()
+    let x = e.clientX - (r.left + r.width / 2)
+    let y = e.clientY - (r.top + r.height / 2)
+    const d = Math.hypot(x, y)
+    if (d > R) {
+      x = (x / d) * R
+      y = (y / d) * R
+    }
+    setKnob({ x, y })
+    setTouch({ throttle: -y / R, steer: -x / R })
+  }
+  const end = () => {
+    active.current = null
+    setKnob({ x: 0, y: 0 })
+    setTouch({ throttle: 0, steer: 0 })
+  }
+  return (
+    <div
+      ref={pad}
+      onPointerDown={(e) => {
+        active.current = e.pointerId
+        ;(e.target as HTMLElement).setPointerCapture(e.pointerId)
+        move(e)
+      }}
+      onPointerMove={move}
+      onPointerUp={end}
+      onPointerCancel={end}
+      aria-label="Drive joystick"
+      className="pointer-events-auto absolute bottom-6 left-6 h-32 w-32 touch-none rounded-full border-2 border-white/70 bg-white/25 backdrop-blur"
+    >
+      <div
+        className="absolute left-1/2 top-1/2 h-14 w-14 rounded-full bg-white/90 shadow-lg"
+        style={{ transform: `translate(calc(-50% + ${knob.x}px), calc(-50% + ${knob.y}px))` }}
+      />
+    </div>
+  )
+}
+
+export default function Hud() {
+  const [places, setPlaces] = useState(false)
+  const [hint, setHint] = useState(true)
+  const touchScreen = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
+
+  // Hide the hint once they start driving
+  useEffect(() => {
+    const off = () => setHint(false)
+    window.addEventListener('keydown', off, { once: true })
+    const unsub = useWorld.subscribe((s) => {
+      if (s.touch.throttle !== 0 || s.teleportTo) setHint(false)
+    })
+    const t = setTimeout(off, 12000)
+    return () => {
+      window.removeEventListener('keydown', off)
+      unsub()
+      clearTimeout(t)
+    }
+  }, [])
+
+  return (
+    <div className="pointer-events-none fixed inset-0 z-10 select-none">
+      <div className="absolute inset-x-3 top-3 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onClick={() => useView.getState().setView('page')} className={btn}>
+          ← Back to page
+        </button>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => setPlaces(true)} className={btn}>
+            Places
+          </button>
+          <a href="/Aditya_Thakare_Resume.pdf" download className={`${btn} !bg-sky-600 !text-white hover:!bg-sky-500`}>
+            Resume
+          </a>
+        </div>
+      </div>
+
+      <InfoCard />
+
+      {hint && (
+        <div className="absolute bottom-44 left-1/2 w-[min(92vw,420px)] -translate-x-1/2 rounded-2xl bg-slate-900/80 px-4 py-3 text-center text-sm text-white shadow-lg sm:bottom-8">
+          {touchScreen ? 'Drag the joystick to drive.' : 'Drive with W A S D or the arrow keys.'} Park next to a
+          building to read about it, or open <span className="font-semibold">Places</span> to jump straight there.
+        </div>
+      )}
+
+      {touchScreen && <Joystick />}
+      {places && <Places onClose={() => setPlaces(false)} />}
+    </div>
+  )
+}
