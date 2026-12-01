@@ -10,7 +10,12 @@ interface Saved {
   tokens: number[]
   bugs: number[]
   ghosts: number
+  // Sound effects + ambience (wind, waves, birds)
   sound: boolean
+  // The calm background music
+  music: boolean
+  // 'low' turns off shadows and lowers the resolution for weaker devices
+  quality: 'high' | 'low'
 }
 
 function load(): Saved {
@@ -23,12 +28,14 @@ function load(): Saved {
         bugs: Array.isArray(s.bugs) ? s.bugs.filter((n) => typeof n === 'number') : [],
         ghosts: typeof s.ghosts === 'number' ? s.ghosts : 0,
         sound: s.sound === true,
+        music: s.music === true,
+        quality: s.quality === 'low' ? 'low' : 'high',
       }
     }
   } catch {
     // private mode or blocked storage: start fresh
   }
-  return { tokens: [], bugs: [], ghosts: 0, sound: false }
+  return { tokens: [], bugs: [], ghosts: 0, sound: false, music: false, quality: 'high' }
 }
 
 function save(s: Saved) {
@@ -42,7 +49,19 @@ function save(s: Saved) {
 export const TOKEN_COUNT = 24
 export const BUG_COUNT = 6
 
+// Visitors who ask their device for less motion get calmer camera moves
+const prefersReducedMotion = () => {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  } catch {
+    return false
+  }
+}
+
 interface GameState extends Saved {
+  reducedMotion: boolean
+  setMusic: (on: boolean) => void
+  setQuality: (q: 'high' | 'low') => void
   toast: { text: string; id: number } | null
   collectToken: (i: number) => void
   fixBug: (i: number) => void
@@ -57,11 +76,12 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined
 
 export const useGame = create<GameState>((set, get) => {
   const persist = () => {
-    const { tokens, bugs, ghosts, sound } = get()
-    save({ tokens, bugs, ghosts, sound })
+    const { tokens, bugs, ghosts, sound, music, quality } = get()
+    save({ tokens, bugs, ghosts, sound, music, quality })
   }
   return {
     ...load(),
+    reducedMotion: prefersReducedMotion(),
     toast: null,
     showToast: (text, ms = 3200) => {
       clearTimeout(toastTimer)
@@ -100,6 +120,14 @@ export const useGame = create<GameState>((set, get) => {
     },
     setSound: (sound) => {
       set({ sound })
+      persist()
+    },
+    setMusic: (music) => {
+      set({ music })
+      persist()
+    },
+    setQuality: (quality) => {
+      set({ quality })
       persist()
     },
     reset: () => {

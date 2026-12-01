@@ -30,7 +30,7 @@ function tokenSpots(): [number, number][] {
   const spots: [number, number][] = []
   for (const l of landmarks) {
     if (l.id === 'home') continue
-    for (const t of [0.48, 0.66]) spots.push([l.position[0] * t, l.position[1] * t])
+    for (const t of [0.45, 0.58]) spots.push([l.position[0] * t, l.position[1] * t])
   }
   const rand = seeded(42)
   let tries = 0
@@ -59,7 +59,7 @@ function Tokens() {
       if (!game.tokens.includes(i) && near(x, z, 2.2)) {
         game.collectToken(i)
         if (useGame.getState().tokens.length === TOKEN_COUNT) sfx.done()
-        else sfx.token()
+        else sfx.token(useGame.getState().tokens.length)
       }
     })
   })

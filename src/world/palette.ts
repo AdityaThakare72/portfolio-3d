@@ -23,3 +23,15 @@ export const P = {
   rose: '#fb7185',
   glass: '#7dd3fc',
 } as const
+
+// Golden-hour sky (see Atmosphere.tsx): gradient from horizon to top, fog
+// the color of the horizon so distant things fade softly into it
+export const SKY = {
+  top: '#8ec3ec',
+  horizon: '#fde9d6',
+  fog: '#f2e4d4',
+  sun: '#ffe1b0',
+} as const
+
+// Direction the sunlight comes from: front-left of the starting view, low
+export const SUN: [number, number, number] = [-0.55, 0.42, 0.72]
