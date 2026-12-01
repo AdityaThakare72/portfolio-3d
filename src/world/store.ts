@@ -19,7 +19,9 @@ export interface ChatMessage {
 
 // Where the rover is, written every frame by the rover and read by Tok.
 // A plain object (not state) so it doesn't re-render anything.
-export const roverPose = { x: 0, z: 11, yaw: 0 }
+export const roverPose = { x: 0, y: 0, z: 11, yaw: 0 }
+
+
 
 interface WorldState {
   // Landmark the rover is parked at, if any (shows its info card)
@@ -36,6 +38,12 @@ interface WorldState {
   setChatOpen: (open: boolean) => void
   // "Leave a note" form on the island
   noteOpen: boolean
+  // Put the car at an exact spot (development tests only)
+  placeCar: { x: number; z: number; yaw: number } | null
+  // "Reset car" button: put the car back on the road
+  resetCar: boolean
+  requestResetCar: () => void
+  clearResetCar: () => void
   // The Places list (jump to a place)
   placesOpen: boolean
   setPlacesOpen: (open: boolean) => void
@@ -57,6 +65,10 @@ export const useWorld = create<WorldState>((set) => ({
   chat: [],
   setChatOpen: (chatOpen) => set({ chatOpen }),
   noteOpen: false,
+  placeCar: null,
+  resetCar: false,
+  requestResetCar: () => set({ resetCar: true }),
+  clearResetCar: () => set({ resetCar: false }),
   placesOpen: false,
   setPlacesOpen: (placesOpen) => set({ placesOpen }),
   setNoteOpen: (noteOpen) => set({ noteOpen }),
@@ -67,3 +79,13 @@ export const useWorld = create<WorldState>((set) => ({
   setHighlighted: (highlighted) => set({ highlighted }),
   setTouch: (touch) => set({ touch }),
 }))
+
+// Development only: lets browser tests read and set where the car is
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+  const w = window as unknown as {
+    __roverPose: typeof roverPose
+    __placeCar: (x: number, z: number, yaw: number) => void
+  }
+  w.__roverPose = roverPose
+  w.__placeCar = (x, z, yaw) => useWorld.setState({ placeCar: { x, z, yaw } })
+}

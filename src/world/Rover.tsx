@@ -6,7 +6,9 @@ import * as THREE from 'three'
 import { landmarkById, landmarks } from './landmarks'
 import { P } from './palette'
 import { TOKEN_COUNT, useGame } from './game'
+import { nearestOnRoad, roadAt } from './roadPath'
 import { roverAudio, sfx } from './sound'
+import { SEA_LEVEL, heightAt } from './terrain'
 import { roverPose, useWorld } from './store'
 
 const MAX_FORWARD = 15
@@ -20,6 +22,7 @@ const KEYMAP: Record<string, string> = {
   KeyS: 'down', ArrowDown: 'down',
   KeyA: 'left', ArrowLeft: 'left',
   KeyD: 'right', ArrowRight: 'right',
+  KeyR: 'reset',
 }
 
 function useKeyboard() {
@@ -53,13 +56,22 @@ function useKeyboard() {
 // outside the building, facing it
 function parkingSpot(id: string) {
   const l = landmarkById.get(id) ?? landmarks[0]
-  const [lx, lz] = l.position
-  if (id === 'home') return { x: 0, z: 11, yaw: 0 }
-  const d = Math.hypot(lx, lz)
-  const back = l.zone - 2.5
-  const x = lx - (lx / d) * back
-  const z = lz - (lz / d) * back
-  return { x, z, yaw: Math.atan2(lx - x, lz - z) }
+  return l.parking
+}
+
+// Where the drive starts: on the road by Home base, looking down the road
+function startSpot() {
+  const home = landmarkById.get('home') ?? landmarks[0]
+  const p = roadAt(home.u + 0.012)
+  return { x: p.x, z: p.z, yaw: Math.atan2(p.dx, p.dz) }
+}
+
+// Back onto the nearest bit of road, facing the way the car was heading
+function respawnSpot(x: number, z: number, yaw: number) {
+  const p = roadAt(nearestOnRoad(x, z).u)
+  const along = Math.atan2(p.dx, p.dz)
+  const flip = Math.cos(along - yaw) < 0
+  return { x: p.x, z: p.z, yaw: flip ? along + Math.PI : along }
 }
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
@@ -70,6 +82,12 @@ const flightFrom = new THREE.Vector3()
 const flightLook = new THREE.Vector3()
 const showLook = new THREE.Vector3()
 const look = new THREE.Vector3()
+// Never let the camera dip into a hill
+function keepAboveGround(p: THREE.Vector3) {
+  const min = heightAt(p.x, p.z) + 1.6
+  if (p.y < min) p.y = min
+}
+
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
 
 function Wheel({ x, z, spin }: { x: number; z: number; spin: React.RefObject<number> }) {
@@ -237,7 +255,7 @@ function Dust({ speed }: { speed: React.RefObject<number> }) {
       const p = life.current[next.current]
       p.age = 0
       p.x = x - fx * 1.2 + Math.cos(yaw) * side
-      p.y = 0.25
+      p.y = roverPose.y + 0.25
       p.z = z - fz * 1.2 - Math.sin(yaw) * side
       next.current = (next.current + 1) % PUFFS
     }
@@ -285,10 +303,21 @@ export default function Rover() {
     const dt = Math.min(rawDt, 0.1)
     const world = useWorld.getState()
 
+    // Exact placement (development tests)
+    if (world.placeCar) {
+      const pc = world.placeCar
+      useWorld.setState({ placeCar: null })
+      b.setTranslation({ x: pc.x, y: heightAt(pc.x, pc.z) + 0.8, z: pc.z }, true)
+      b.setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), pc.yaw), true)
+      b.setLinvel({ x: 0, y: 0, z: 0 }, true)
+      b.setAngvel({ x: 0, y: 0, z: 0 }, true)
+      speed.current = 0
+    }
+
     // Jump to a landmark (from the Places list or a "See it in 3D" button)
     if (world.teleportTo) {
       const s = parkingSpot(world.teleportTo)
-      b.setTranslation({ x: s.x, y: 1, z: s.z }, true)
+      b.setTranslation({ x: s.x, y: heightAt(s.x, s.z) + 1, z: s.z }, true)
       b.setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), s.yaw), true)
       b.setLinvel({ x: 0, y: 0, z: 0 }, true)
       b.setAngvel({ x: 0, y: 0, z: 0 }, true)
@@ -301,12 +330,14 @@ export default function Rover() {
       // into the place's framing if it has one
       const v = l?.view
       const back = v?.back ?? 10
-      camera.position.set(s.x - Math.sin(s.yaw) * back, v?.height ?? 6, s.z - Math.cos(s.yaw) * back)
+      const camX = s.x - Math.sin(s.yaw) * back
+      const camZ = s.z - Math.cos(s.yaw) * back
+      camera.position.set(camX, Math.max(heightAt(s.x, s.z), heightAt(camX, camZ)) + (v?.height ?? 6), camZ)
       if (l && v) {
-        look.set(l.position[0], v.lookY, l.position[1])
+        look.set(l.position[0], heightAt(l.position[0], l.position[1]) + v.lookY, l.position[1])
         show.current = 1
       } else {
-        look.set(s.x + Math.sin(s.yaw) * 2, 1.2, s.z + Math.cos(s.yaw) * 2)
+        look.set(s.x + Math.sin(s.yaw) * 2, heightAt(s.x, s.z) + 1.2, s.z + Math.cos(s.yaw) * 2)
         show.current = 0
       }
       lookInit.current = true
@@ -319,8 +350,19 @@ export default function Rover() {
     }
 
     const t = b.translation()
-    if (t.y < -5) {
-      world.teleport('home')
+    // In the sea, under the ground, or the R key / Reset button: back to the road
+    const ground = heightAt(t.x, t.z)
+    if (t.y < SEA_LEVEL - 0.4 || t.y < ground - 2.5 || held.has('reset') || world.resetCar) {
+      held.delete('reset')
+      if (world.resetCar) world.clearResetCar()
+      const q0 = b.rotation()
+      const yaw0 = Math.atan2(2 * (q0.w * q0.y + q0.x * q0.z), 1 - 2 * (q0.y * q0.y + q0.x * q0.x))
+      const s = respawnSpot(t.x, t.z, yaw0)
+      b.setTranslation({ x: s.x, y: heightAt(s.x, s.z) + 1, z: s.z }, true)
+      b.setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), s.yaw), true)
+      b.setLinvel({ x: 0, y: 0, z: 0 }, true)
+      b.setAngvel({ x: 0, y: 0, z: 0 }, true)
+      speed.current = 0
       return
     }
 
@@ -343,6 +385,7 @@ export default function Rover() {
     const fx = Math.sin(yaw)
     const fz = Math.cos(yaw)
     roverPose.x = t.x
+    roverPose.y = t.y
     roverPose.z = t.z
     roverPose.yaw = yaw
 
@@ -395,7 +438,7 @@ export default function Rover() {
     if (frame && place && show.current > 0.001) {
       const back = frame.back * (narrow ? 1.25 : 1)
       showPos.set(t.x - fx * back, t.y + frame.height * (narrow ? 1.2 : 1), t.z - fz * back)
-      showLook.set(place.position[0], frame.lookY, place.position[1])
+      showLook.set(place.position[0], heightAt(place.position[0], place.position[1]) + frame.lookY, place.position[1])
       tmp.lerp(showPos, show.current)
       lookTarget.lerp(showLook, show.current)
     }
@@ -408,6 +451,7 @@ export default function Rover() {
       camera.position.lerpVectors(f.from, tmp, e)
       camera.position.y += Math.sin(Math.PI * e) * Math.min(25, f.from.distanceTo(tmp) * 0.3)
       look.lerpVectors(f.fromLook, lookTarget, e)
+      keepAboveGround(camera.position)
       camera.lookAt(look)
       if (f.t >= 1) flight.current = null
     } else {
@@ -418,18 +462,19 @@ export default function Rover() {
       } else {
         look.lerp(lookTarget, 1 - Math.exp(-dt * 6))
       }
+      keepAboveGround(camera.position)
       camera.lookAt(look)
     }
   })
 
-  const start = parkingSpot('home')
+  const start = startSpot()
   return (
     <>
     <RigidBody
       ref={body}
       name="rover"
       colliders={false}
-      position={[start.x, 1, start.z]}
+      position={[start.x, heightAt(start.x, start.z) + 0.6, start.z]}
       rotation={[0, start.yaw, 0]}
       enabledRotations={[false, true, false]}
       linearDamping={0.2}

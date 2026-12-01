@@ -10,7 +10,7 @@ import { landmarkById, landmarks } from './landmarks'
 import { useWorld } from './store'
 
 const btn =
-  'pointer-events-auto cursor-pointer rounded-full bg-white/90 px-3.5 py-1.5 text-sm font-semibold text-slate-800 shadow-md backdrop-blur transition hover:bg-white'
+  'pointer-events-auto cursor-pointer rounded-full bg-white/90 px-2.5 py-1.5 text-xs font-semibold text-slate-800 shadow-md backdrop-blur transition hover:bg-white sm:px-3.5 sm:text-sm'
 
 const prNumber = (n: Node) => n.links?.source?.match(/pull\/(\d+)/)?.[1]
 
@@ -366,18 +366,30 @@ export default function Hud() {
 
   return (
     <div className="pointer-events-none fixed inset-0 z-10 select-none">
-      <div className="absolute inset-x-3 top-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="absolute inset-x-2 top-3 flex items-center justify-between gap-1 sm:inset-x-3 sm:gap-2">
+        <div className="flex items-center gap-1">
         <button type="button" onClick={() => useView.getState().setView('page')} className={btn}>
           ← <span className="sm:hidden">Page</span>
           <span className="hidden sm:inline">Back to page</span>
         </button>
-        <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => useWorld.getState().requestResetCar()}
+          title="Put the car back on the road (or press R)"
+          aria-label="Reset car"
+          className={btn}
+        >
+          ↺<span className="hidden sm:inline"> Reset car</span>
+        </button>
+        </div>
+        <div className="flex items-center gap-1 sm:gap-2">
           <button
             type="button"
             onClick={() => setChatOpen(!chatOpen)}
             className={`${btn} !bg-violet-600 !text-white hover:!bg-violet-500`}
           >
-            Ask Tok
+            <span className="sm:hidden">Tok</span>
+            <span className="hidden sm:inline">Ask Tok</span>
           </button>
           <button type="button" onClick={() => setPlaces(true)} className={btn}>
             Places
