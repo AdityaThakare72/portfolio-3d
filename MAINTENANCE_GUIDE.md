@@ -376,6 +376,22 @@ phones, and a **Places** button to jump anywhere without driving. If WebGL
 is unavailable the island shows a short message and a link back to the
 page.
 
+**The little game:**
+
+- **Tokens:** 24 gold coins around the island; collect them all and the
+  rover turns gold.
+- **Bugs:** 6 beetles wander near the places; drive into one to "fix" it.
+- **Hallucination ghost:** floats around claiming to be "100% confident";
+  it runs when chased, and catching it removes the claim.
+- **Robot mode:** park the rover for a second and it unfolds into a robot
+  and waves.
+
+The score pill at the top shows progress. Progress is saved in the
+visitor's own browser only. Sound is off by default (speaker button in the
+pill); all sounds are generated in code, so there are no audio files.
+Files: `src/world/game.ts` (score and messages), `Collectibles.tsx`
+(tokens, bugs, ghost), `sound.ts`.
+
 **Tok, the guide robot:** a small drone that follows the rover. Click it
 (or **Ask Tok**) to chat.
 

@@ -2,12 +2,14 @@ import { Canvas } from '@react-three/fiber'
 import { Physics, RigidBody } from '@react-three/rapier'
 import { Suspense, useEffect, useState } from 'react'
 import { useView } from '../hooks/useView'
+import Collectibles from './Collectibles'
 import Guide from './Guide'
 import Hud from './Hud'
 import Island from './Island'
 import Landmarks from './Landmarks'
 import { P } from './palette'
 import Rover from './Rover'
+import { stopSound } from './sound'
 import { useWorld } from './store'
 
 // A few stacks of crates near home base, just for bumping into
@@ -74,6 +76,7 @@ export default function WorldView() {
     () => () => {
       useWorld.getState().setNearby(null)
       useWorld.getState().setChatOpen(false)
+      stopSound()
     },
     [],
   )
@@ -105,6 +108,7 @@ export default function WorldView() {
             <Rover />
           </Physics>
           <Guide />
+          <Collectibles />
         </Suspense>
       </Canvas>
       <Hud />

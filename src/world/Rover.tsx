@@ -4,6 +4,8 @@ import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { landmarkById, landmarks } from './landmarks'
 import { P } from './palette'
+import { TOKEN_COUNT, useGame } from './game'
+import { engine } from './sound'
 import { roverPose, useWorld } from './store'
 
 const MAX_FORWARD = 15
@@ -78,42 +80,106 @@ function Wheel({ x, z, spin }: { x: number; z: number; spin: React.RefObject<num
   )
 }
 
-// An original little rover: chunky body, screen face, antenna light
-function RoverModel({ spin }: { spin: React.RefObject<number> }) {
+// An original little rover: chunky body, screen face, antenna light.
+// Parked for a moment, it unfolds into a robot: the cabin rises on a neck,
+// arms come out of the sides and it waves.
+function RoverModel({ spin, speed }: { spin: React.RefObject<number>; speed: React.RefObject<number> }) {
   const light = useRef<THREE.MeshStandardMaterial>(null)
-  useFrame(({ clock }) => {
-    if (light.current) light.current.emissiveIntensity = 1 + Math.sin(clock.elapsedTime * 4) * 0.8
+  const head = useRef<THREE.Group>(null)
+  const neck = useRef<THREE.Mesh>(null)
+  const arms = useRef<(THREE.Group | null)[]>([])
+  const stillFor = useRef(0)
+  const unfold = useRef(0)
+  const gold = useGame((s) => s.tokens.length >= TOKEN_COUNT)
+
+  useFrame(({ clock }, rawDt) => {
+    const dt = Math.min(rawDt, 0.1)
+    const t = clock.elapsedTime
+    if (light.current) light.current.emissiveIntensity = 1 + Math.sin(t * 4) * 0.8
+    stillFor.current = Math.abs(speed.current) < 0.4 ? stillFor.current + dt : 0
+    const target = stillFor.current > 1.2 ? 1 : 0
+    // Fold away fast when driving off, unfold gently
+    unfold.current += (target - unfold.current) * (1 - Math.exp(-dt * (target ? 3 : 9)))
+    const u = unfold.current
+    if (head.current) head.current.position.y = 1.2 + u * 0.95
+    if (neck.current) {
+      neck.current.scale.y = Math.max(0.01, u)
+      neck.current.position.y = 0.95 + u * 0.48
+    }
+    arms.current.forEach((a, i) => {
+      if (!a) return
+      const side = i === 0 ? -1 : 1
+      a.scale.setScalar(Math.max(0.01, u))
+      a.position.x = side * (0.75 + u * 0.15)
+      // The right arm waves
+      a.rotation.z = side * (0.3 + u * 0.5) + (i === 1 ? Math.sin(t * 6) * 0.5 * u : 0)
+    })
   })
+
+  const bodyColor = gold ? P.amber : P.accent
   return (
     <group>
       <mesh position={[0, 0.75, 0]} castShadow>
         <boxGeometry args={[1.5, 0.55, 2.3]} />
-        <meshStandardMaterial color={P.accent} flatShading />
+        <meshStandardMaterial
+          color={bodyColor}
+          flatShading
+          metalness={gold ? 0.5 : 0}
+          roughness={gold ? 0.35 : 1}
+          emissive={gold ? P.amber : '#000000'}
+          emissiveIntensity={gold ? 0.2 : 0}
+        />
       </mesh>
-      <mesh position={[0, 1.2, -0.2]} castShadow>
-        <boxGeometry args={[1.2, 0.5, 1.3]} />
-        <meshStandardMaterial color={P.white} flatShading />
-      </mesh>
-      {/* screen face, front is +z */}
-      <mesh position={[0, 1.22, 0.46]}>
-        <boxGeometry args={[0.95, 0.36, 0.04]} />
-        <meshStandardMaterial color={P.dark} />
-      </mesh>
-      {[-0.22, 0.22].map((x) => (
-        <mesh key={x} position={[x, 1.24, 0.49]}>
-          <boxGeometry args={[0.14, 0.14, 0.02]} />
-          <meshStandardMaterial color={P.accent} emissive={P.accent} emissiveIntensity={1.5} />
-        </mesh>
-      ))}
-      {/* antenna */}
-      <mesh position={[0.45, 1.75, -0.6]}>
-        <cylinderGeometry args={[0.03, 0.03, 0.7, 5]} />
+      <mesh ref={neck} position={[0, 0.95, -0.2]} scale={[1, 0.01, 1]}>
+        <cylinderGeometry args={[0.16, 0.2, 0.96, 8]} />
         <meshStandardMaterial color={P.slate} />
       </mesh>
-      <mesh position={[0.45, 2.12, -0.6]}>
-        <sphereGeometry args={[0.09, 8, 8]} />
-        <meshStandardMaterial ref={light} color={P.violet} emissive={P.violet} />
-      </mesh>
+      <group ref={head} position={[0, 1.2, 0]}>
+        <mesh position={[0, 0, -0.2]} castShadow>
+          <boxGeometry args={[1.2, 0.5, 1.3]} />
+          <meshStandardMaterial color={P.white} flatShading />
+        </mesh>
+        {/* screen face, front is +z */}
+        <mesh position={[0, 0.02, 0.46]}>
+          <boxGeometry args={[0.95, 0.36, 0.04]} />
+          <meshStandardMaterial color={P.dark} />
+        </mesh>
+        {[-0.22, 0.22].map((x) => (
+          <mesh key={x} position={[x, 0.04, 0.49]}>
+            <boxGeometry args={[0.14, 0.14, 0.02]} />
+            <meshStandardMaterial color={P.accent} emissive={P.accent} emissiveIntensity={1.5} />
+          </mesh>
+        ))}
+        {/* antenna */}
+        <mesh position={[0.45, 0.55, -0.6]}>
+          <cylinderGeometry args={[0.03, 0.03, 0.7, 5]} />
+          <meshStandardMaterial color={P.slate} />
+        </mesh>
+        <mesh position={[0.45, 0.92, -0.6]}>
+          <sphereGeometry args={[0.09, 8, 8]} />
+          <meshStandardMaterial ref={light} color={P.violet} emissive={P.violet} />
+        </mesh>
+      </group>
+      {[0, 1].map((i) => (
+        <group
+          key={i}
+          ref={(g) => {
+            arms.current[i] = g
+          }}
+          position={[i === 0 ? -0.75 : 0.75, 1.0, 0.1]}
+          scale={0.01}
+        >
+          {/* shoulder at the group origin, arm hangs outwards and up */}
+          <mesh position={[i === 0 ? -0.35 : 0.35, 0.2, 0]} castShadow>
+            <boxGeometry args={[0.7, 0.2, 0.2]} />
+            <meshStandardMaterial color={bodyColor} flatShading />
+          </mesh>
+          <mesh position={[i === 0 ? -0.75 : 0.75, 0.25, 0]}>
+            <sphereGeometry args={[0.15, 8, 6]} />
+            <meshStandardMaterial color={P.white} flatShading />
+          </mesh>
+        </group>
+      ))}
       <Wheel x={-0.82} z={0.75} spin={spin} />
       <Wheel x={0.82} z={0.75} spin={spin} />
       <Wheel x={-0.82} z={-0.75} spin={spin} />
@@ -193,6 +259,7 @@ export default function Rover() {
 
     speed.current = newSpeed
     spin.current += (newSpeed * dt) / 0.42
+    engine(newSpeed)
 
     // Which landmark are we parked near?
     let near: string | null = null
@@ -229,7 +296,7 @@ export default function Rover() {
       ccd
     >
       <CuboidCollider args={[0.85, 0.5, 1.25]} position={[0, 0.5, 0]} mass={2} friction={0.2} />
-      <RoverModel spin={spin} />
+      <RoverModel spin={spin} speed={speed} />
     </RigidBody>
   )
 }

@@ -1,8 +1,9 @@
 import { Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { useRef, type ReactNode, type RefObject } from 'react'
+import { useRef, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { P } from './palette'
+import { useHideBehindCamera } from './hideBehindCamera'
 import { useWorld } from './store'
 
 type V3 = [number, number, number]
@@ -73,19 +74,6 @@ export function Roof({ p, w, h, d, c }: { p: V3; w: number; h: number; d: number
       <meshStandardMaterial color={c} flatShading />
     </mesh>
   )
-}
-
-// HTML labels are drawn even when their point is behind the camera, which
-// mirrors them onto the screen; hide them in that case
-const toLabel = new THREE.Vector3()
-const camDir = new THREE.Vector3()
-function useHideBehindCamera(anchor: RefObject<THREE.Group | null>, el: RefObject<HTMLDivElement | null>) {
-  useFrame(({ camera }) => {
-    if (!anchor.current || !el.current) return
-    anchor.current.getWorldPosition(toLabel).sub(camera.position)
-    camera.getWorldDirection(camDir)
-    el.current.style.visibility = toLabel.dot(camDir) > 0 ? 'visible' : 'hidden'
-  })
 }
 
 // Floating name tag over a landmark; brighter when the rover is parked there
