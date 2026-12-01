@@ -26,12 +26,18 @@ export default function Guide() {
   const setChatOpen = useWorld((s) => s.setChatOpen)
   const placed = useRef(false)
   const narrow = useThree((s) => s.size.width < 640)
+  // ...or as soon as the visitor starts driving
+  const startPos = useRef<{ x: number; z: number } | null>(null)
 
   useFrame(({ clock, camera }, rawDt) => {
     const g = group.current
     if (!g) return
     const dt = Math.min(rawDt, 0.1)
     const t = clock.elapsedTime
+    if (greeting) {
+      startPos.current ??= { x: roverPose.x, z: roverPose.z }
+      if (Math.hypot(roverPose.x - startPos.current.x, roverPose.z - startPos.current.z) > 1.5) setGreeting(false)
+    }
     // Hover beside the rover: to its left (the info card sits on the right) and a bit behind
     const side = narrow ? -1.7 : -2.6
     const back = -1.2
