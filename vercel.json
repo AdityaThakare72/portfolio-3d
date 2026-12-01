@@ -1,6 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
-    "api/match.ts": { "maxDuration": 30 }
+    "api/match.ts": {
+      "maxDuration": 30
+    },
+    "api/guide.ts": {
+      "maxDuration": 30
+    }
   }
 }
