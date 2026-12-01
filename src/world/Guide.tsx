@@ -1,6 +1,6 @@
 import { Html } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { P } from './palette'
 import { roverPose, useWorld } from './store'
@@ -16,6 +16,13 @@ export default function Guide() {
   const chatOpen = useWorld((s) => s.chatOpen)
   const talked = useWorld((s) => s.chat.length > 0)
   const noteOpen = useWorld((s) => s.noteOpen)
+  const placesOpen = useWorld((s) => s.placesOpen)
+  // The greeting shows for a few seconds after arriving, then gets out of the way
+  const [greeting, setGreeting] = useState(true)
+  useEffect(() => {
+    const t = setTimeout(() => setGreeting(false), 8000)
+    return () => clearTimeout(t)
+  }, [])
   const setChatOpen = useWorld((s) => s.setChatOpen)
   const placed = useRef(false)
   const narrow = useThree((s) => s.size.width < 640)
@@ -90,7 +97,7 @@ export default function Guide() {
         <boxGeometry args={[1.1, 0.03, 0.12]} />
         <meshStandardMaterial color={P.violet} />
       </mesh>
-      {!talked && !chatOpen && !noteOpen && (
+      {greeting && !talked && !chatOpen && !noteOpen && !placesOpen && (
         <Html position={[0, 1.25, 0]} center distanceFactor={14} zIndexRange={[11, 0]}>
           <button
             type="button"

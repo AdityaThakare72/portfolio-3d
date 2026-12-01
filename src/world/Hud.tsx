@@ -294,7 +294,8 @@ function Toast() {
 }
 
 export default function Hud() {
-  const [places, setPlaces] = useState(false)
+  const places = useWorld((s) => s.placesOpen)
+  const setPlaces = useWorld((s) => s.setPlacesOpen)
   const chatOpen = useWorld((s) => s.chatOpen)
   const setChatOpen = useWorld((s) => s.setChatOpen)
   const [hint, setHint] = useState(true)
