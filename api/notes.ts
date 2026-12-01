@@ -57,10 +57,12 @@ function isOwner(request: Request) {
   return timingSafeEqual(digest(expected), digest(given))
 }
 
-// Shared checks for the private page: same site, not too many tries, right key
+// Checks for the private page: not too many tries, right key. No same-site
+// check here: browsers don't send an Origin header on same-site GET
+// requests, and the key is what protects these routes anyway.
 function ownerCheck(request: Request): Response | null {
-  const blocked = guard(request, keyLimit)
-  if (blocked) return blocked
+  const ip = (request.headers.get('x-forwarded-for') ?? 'unknown').split(',')[0].trim()
+  if (keyLimit(ip)) return json({ error: 'Too many tries. Please wait a while.' }, 429)
   if (!isOwner(request)) return json({ error: 'Wrong key.' }, 401)
   return null
 }
