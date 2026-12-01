@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { landmarkById, landmarks } from './landmarks'
 import { P } from './palette'
 import { TOKEN_COUNT, useGame } from './game'
-import { engine } from './sound'
+import { roverAudio, sfx } from './sound'
 import { roverPose, useWorld } from './store'
 
 const MAX_FORWARD = 15
@@ -65,8 +65,11 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 const tmp = new THREE.Vector3()
 const lookTarget = new THREE.Vector3()
 const showPos = new THREE.Vector3()
+const flightFrom = new THREE.Vector3()
+const flightLook = new THREE.Vector3()
 const showLook = new THREE.Vector3()
 const look = new THREE.Vector3()
+const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
 
 function Wheel({ x, z, spin }: { x: number; z: number; spin: React.RefObject<number> }) {
   const ref = useRef<THREE.Mesh>(null)
@@ -201,6 +204,8 @@ export default function Rover() {
   // 0 = normal follow camera, 1 = framing the place you're parked at
   const show = useRef(0)
   const lookInit = useRef(false)
+  // A gentle camera flight after jumping to a place (instead of a cut)
+  const flight = useRef<{ from: THREE.Vector3; fromLook: THREE.Vector3; t: number } | null>(null)
 
   useFrame((_, rawDt) => {
     const b = body.current
@@ -218,6 +223,8 @@ export default function Rover() {
       speed.current = 0
       const l = landmarkById.get(world.teleportTo)
       world.clearTeleport()
+      flightFrom.copy(camera.position)
+      flightLook.copy(look)
       // Snap the camera so it doesn't swoop across the island, straight
       // into the place's framing if it has one
       const v = l?.view
@@ -231,7 +238,12 @@ export default function Rover() {
         show.current = 0
       }
       lookInit.current = true
-      camera.lookAt(look)
+      if (useGame.getState().reducedMotion || !camera.position.lengthSq()) {
+        camera.lookAt(look)
+      } else {
+        // Undo the snap: fly from where the camera was
+        flight.current = { from: flightFrom.clone(), fromLook: flightLook.clone(), t: 0 }
+      }
     }
 
     const t = b.translation()
@@ -278,7 +290,7 @@ export default function Rover() {
 
     speed.current = newSpeed
     spin.current += (newSpeed * dt) / 0.42
-    engine(newSpeed)
+    roverAudio(newSpeed, Math.hypot(t.x, t.z))
 
     // Which landmark are we parked near?
     let near: string | null = null
@@ -290,7 +302,10 @@ export default function Rover() {
         near = l.id
       }
     }
-    if (near !== world.nearby) world.setNearby(near)
+    if (near !== world.nearby) {
+      world.setNearby(near)
+      if (near) sfx.arrive()
+    }
 
     // Follow camera: behind and above, pulled back further on phones
     const dist = narrow ? 13 : 10
@@ -312,14 +327,26 @@ export default function Rover() {
       lookTarget.lerp(showLook, show.current)
     }
 
-    camera.position.lerp(tmp, 1 - Math.exp(-dt * 3.5))
-    if (!lookInit.current) {
-      look.copy(lookTarget)
-      lookInit.current = true
+    const f = flight.current
+    if (f) {
+      // Rise in a soft arc across the island and settle on the new place
+      f.t = Math.min(1, f.t + dt / 1.6)
+      const e = ease(f.t)
+      camera.position.lerpVectors(f.from, tmp, e)
+      camera.position.y += Math.sin(Math.PI * e) * Math.min(25, f.from.distanceTo(tmp) * 0.3)
+      look.lerpVectors(f.fromLook, lookTarget, e)
+      camera.lookAt(look)
+      if (f.t >= 1) flight.current = null
     } else {
-      look.lerp(lookTarget, 1 - Math.exp(-dt * 6))
+      camera.position.lerp(tmp, 1 - Math.exp(-dt * 3.5))
+      if (!lookInit.current) {
+        look.copy(lookTarget)
+        lookInit.current = true
+      } else {
+        look.lerp(lookTarget, 1 - Math.exp(-dt * 6))
+      }
+      camera.lookAt(look)
     }
-    camera.lookAt(look)
   })
 
   const start = parkingSpot('home')
