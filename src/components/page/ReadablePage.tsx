@@ -14,6 +14,7 @@ import {
 import { useTheme } from '../../hooks/useTheme'
 import { useView } from '../../hooks/useView'
 import { useNotesEnabled } from '../../hooks/notes'
+import { preloadProps } from '../../hooks/preloadWorld'
 import JobMatch from './JobMatch'
 import NoteForm from './NoteForm'
 import { ProjectCard, ProjectRow } from './ProjectCard'
@@ -113,6 +114,7 @@ function ExploreButton({ compact = false }: { compact?: boolean }) {
     <button
       type="button"
       onClick={() => setView('graph')}
+      {...preloadProps}
       className={
         compact
           ? 'cursor-pointer rounded-full bg-gradient-to-r from-sky-500 to-violet-500 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:opacity-90'
