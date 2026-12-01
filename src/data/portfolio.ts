@@ -390,6 +390,16 @@ const blogDefs = [
     },
     tags: ['GraphRAG', 'RAG'],
   },
+  {
+    id: 'blog-typed-decisions',
+    label: 'Tiny Decision Model vs Gemini',
+    description:
+      'The story behind the Typed Decision Models benchmark: fine-tuned Laya vs XGBoost, BERT and a Gemini router in LangGraph, a latency bug that faked 6-second calls, and how an open-source review reshaped the analysis.',
+    links: {
+      live: 'https://medium.com/@adityathakare72/i-pitted-a-tiny-decision-model-against-gemini-as-my-ai-agents-receptionist-6c04d82230f3',
+    },
+    tags: ['Agentic AI', 'LangGraph', 'Benchmarking'],
+  },
 ]
 
 // Offset the blog ring 45° from the project ring so they don't stack
@@ -624,6 +634,8 @@ const projectCategoryEdges: Edge[] = [
 
 const blogSkillEdges: Edge[] = [
   { source: 'blog-graph-rag', target: 'rag' },
+  { source: 'blog-typed-decisions', target: 'agentic-ai' },
+  { source: 'blog-typed-decisions', target: 'langgraph' },
 ]
 
 const certSkillEdges: Edge[] = [
