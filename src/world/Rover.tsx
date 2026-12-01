@@ -64,6 +64,9 @@ function parkingSpot(id: string) {
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 const tmp = new THREE.Vector3()
 const lookTarget = new THREE.Vector3()
+const showPos = new THREE.Vector3()
+const showLook = new THREE.Vector3()
+const look = new THREE.Vector3()
 
 function Wheel({ x, z, spin }: { x: number; z: number; spin: React.RefObject<number> }) {
   const ref = useRef<THREE.Mesh>(null)
@@ -195,6 +198,9 @@ export default function Rover() {
   const speed = useRef(0)
   const camera = useThree((s) => s.camera)
   const narrow = useThree((s) => s.size.width < 640)
+  // 0 = normal follow camera, 1 = framing the place you're parked at
+  const show = useRef(0)
+  const lookInit = useRef(false)
 
   useFrame((_, rawDt) => {
     const b = body.current
@@ -210,9 +216,22 @@ export default function Rover() {
       b.setLinvel({ x: 0, y: 0, z: 0 }, true)
       b.setAngvel({ x: 0, y: 0, z: 0 }, true)
       speed.current = 0
+      const l = landmarkById.get(world.teleportTo)
       world.clearTeleport()
-      // Snap the camera so it doesn't swoop across the island
-      camera.position.set(s.x - Math.sin(s.yaw) * 10, 6, s.z - Math.cos(s.yaw) * 10)
+      // Snap the camera so it doesn't swoop across the island, straight
+      // into the place's framing if it has one
+      const v = l?.view
+      const back = v?.back ?? 10
+      camera.position.set(s.x - Math.sin(s.yaw) * back, v?.height ?? 6, s.z - Math.cos(s.yaw) * back)
+      if (l && v) {
+        look.set(l.position[0], v.lookY, l.position[1])
+        show.current = 1
+      } else {
+        look.set(s.x + Math.sin(s.yaw) * 2, 1.2, s.z + Math.cos(s.yaw) * 2)
+        show.current = 0
+      }
+      lookInit.current = true
+      camera.lookAt(look)
     }
 
     const t = b.translation()
@@ -277,9 +296,30 @@ export default function Rover() {
     const dist = narrow ? 13 : 10
     const height = narrow ? 7.5 : 5.5
     tmp.set(t.x - fx * dist, t.y + height, t.z - fz * dist)
-    camera.position.lerp(tmp, 1 - Math.exp(-dt * 3.5))
     lookTarget.set(t.x + fx * 2, t.y + 1.2, t.z + fz * 2)
-    camera.lookAt(lookTarget)
+
+    // Parked (or slow) at a tall or wide place: pull back and frame the
+    // whole building; driving off blends back to the follow camera
+    const place = near ? landmarkById.get(near) : undefined
+    const frame = place?.view
+    const wantShow = frame && Math.abs(newSpeed) < 4 ? 1 : 0
+    show.current += (wantShow - show.current) * (1 - Math.exp(-dt * (wantShow ? 1.5 : 4)))
+    if (frame && place && show.current > 0.001) {
+      const back = frame.back * (narrow ? 1.25 : 1)
+      showPos.set(t.x - fx * back, t.y + frame.height * (narrow ? 1.2 : 1), t.z - fz * back)
+      showLook.set(place.position[0], frame.lookY, place.position[1])
+      tmp.lerp(showPos, show.current)
+      lookTarget.lerp(showLook, show.current)
+    }
+
+    camera.position.lerp(tmp, 1 - Math.exp(-dt * 3.5))
+    if (!lookInit.current) {
+      look.copy(lookTarget)
+      lookInit.current = true
+    } else {
+      look.lerp(lookTarget, 1 - Math.exp(-dt * 6))
+    }
+    camera.lookAt(look)
   })
 
   const start = parkingSpot('home')
