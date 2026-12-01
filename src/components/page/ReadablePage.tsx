@@ -14,6 +14,7 @@ import {
 import { useTheme } from '../../hooks/useTheme'
 import { useView } from '../../hooks/useView'
 import { useNotesEnabled } from '../../hooks/notes'
+import { preloadProps } from '../../hooks/preloadWorld'
 import JobMatch from './JobMatch'
 import NoteForm from './NoteForm'
 import { ProjectCard, ProjectRow } from './ProjectCard'
@@ -113,13 +114,14 @@ function ExploreButton({ compact = false }: { compact?: boolean }) {
     <button
       type="button"
       onClick={() => setView('graph')}
+      {...preloadProps}
       className={
         compact
           ? 'cursor-pointer rounded-full bg-gradient-to-r from-sky-500 to-violet-500 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:opacity-90'
           : 'cursor-pointer rounded-lg bg-gradient-to-r from-sky-500 to-violet-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:opacity-90'
       }
     >
-      {compact ? 'Explore in 3D' : 'Explore as a 3D neural network →'}
+      {compact ? 'Explore in 3D' : 'Explore as a 3D island →'}
     </button>
   )
 }
@@ -463,7 +465,7 @@ export default function ReadablePage() {
       <footer className={`border-t border-slate-200 py-6 text-center text-xs dark:border-white/[0.06] ${muted}`}>
         Aditya Thakare · Pune, Maharashtra ·{' '}
         <button type="button" onClick={() => useView.getState().setView('graph')} className={`cursor-pointer ${textLink}`}>
-          explore this portfolio as a 3D neural network
+          explore this portfolio as a small 3D island
         </button>
       </footer>
     </div>

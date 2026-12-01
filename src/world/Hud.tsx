@@ -255,11 +255,20 @@ function Score() {
   const ghosts = useGame((s) => s.ghosts)
   const sound = useGame((s) => s.sound)
   const setSound = useGame((s) => s.setSound)
+  // The counters only appear once someone has started playing, so they
+  // aren't mistaken for stats about Aditya
+  const playing = tokens + bugs + ghosts > 0
   return (
     <div className="pointer-events-auto flex items-center gap-1 rounded-full bg-white/90 py-1 pl-3 pr-1 text-xs font-semibold text-slate-700 shadow-md backdrop-blur sm:text-sm">
-      <span title="Tokens collected">🪙 {tokens}/{TOKEN_COUNT}</span>
-      <span className="text-slate-300">·</span>
-      <span title="Bugs fixed">🐞 {bugs}/{BUG_COUNT}</span>
+      {playing ? (
+        <>
+          <span title="Tokens collected">🪙 {tokens}/{TOKEN_COUNT}</span>
+          <span className="text-slate-300">·</span>
+          <span title="Bugs fixed">🐞 {bugs}/{BUG_COUNT}</span>
+        </>
+      ) : (
+        <span className="font-medium text-slate-500">Sound</span>
+      )}
       {ghosts > 0 && (
         <>
           <span className="text-slate-300">·</span>
@@ -286,7 +295,7 @@ function Toast() {
     <div
       key={toast.id}
       role="status"
-      className="absolute bottom-48 left-1/2 w-max max-w-[92vw] -translate-x-1/2 rounded-full bg-slate-900/85 px-4 py-2 text-center text-sm font-semibold text-white shadow-lg sm:bottom-auto sm:top-20"
+      className="absolute bottom-48 left-1/2 w-max max-w-[92vw] -translate-x-1/2 rounded-2xl bg-slate-900/85 px-4 py-2 text-center text-sm font-semibold text-white shadow-lg sm:bottom-auto sm:top-20"
     >
       {toast.text}
     </div>
@@ -294,7 +303,8 @@ function Toast() {
 }
 
 export default function Hud() {
-  const [places, setPlaces] = useState(false)
+  const places = useWorld((s) => s.placesOpen)
+  const setPlaces = useWorld((s) => s.setPlacesOpen)
   const chatOpen = useWorld((s) => s.chatOpen)
   const setChatOpen = useWorld((s) => s.setChatOpen)
   const [hint, setHint] = useState(true)
@@ -350,7 +360,8 @@ export default function Hud() {
         <div className="absolute bottom-44 left-1/2 w-[min(92vw,420px)] -translate-x-1/2 rounded-2xl bg-slate-900/80 px-4 py-3 text-center text-sm text-white shadow-lg sm:bottom-8">
           {touchScreen ? 'Drag the joystick to drive.' : 'Drive with W A S D or the arrow keys.'} Park next to a
           building to read about it, open <span className="font-semibold">Places</span> to jump straight there, or
-          ask <span className="font-semibold">Tok</span>, the little robot, anything about Aditya.
+          ask <span className="font-semibold">Tok</span>, the little robot, anything about Aditya. Gold coins and bugs along
+          the way are a small game.
         </div>
       )}
 

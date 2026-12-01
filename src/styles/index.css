@@ -42,3 +42,15 @@ html.graph-mode body {
   background-color: #030712;
   color: #f1f5f9;
 }
+
+/* Island loading bar: a segment sliding across while the 3D code downloads */
+.island-loader > div {
+  animation: island-loader 1.2s ease-in-out infinite;
+}
+@keyframes island-loader {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .island-loader > div { animation: none; width: 100%; opacity: 0.6; }
+}

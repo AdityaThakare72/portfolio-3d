@@ -3,6 +3,7 @@ import { pageAnchor, type Node } from '../../data/portfolio'
 import { aiMatchEnabled, fetchAiMatch, type AiMatch, type Status } from '../../hooks/aiMatch'
 import { matchJob } from '../../hooks/jobMatch'
 import { highlightInWorld } from '../../hooks/navigation'
+import { preloadProps } from '../../hooks/preloadWorld'
 import { body, card, muted, primaryButton, secondaryButton, strong, textLink } from './ui'
 
 const MIN_AI_CHARS = 150
@@ -262,7 +263,7 @@ export default function JobMatch() {
                 </>
               )}
               <div className="mt-5 flex flex-wrap items-center gap-3">
-                <button type="button" onClick={showInGraph} className={`cursor-pointer ${secondaryButton}`}>
+                <button type="button" onClick={showInGraph} {...preloadProps} className={`cursor-pointer ${secondaryButton}`}>
                   Light these up on the 3D island →
                 </button>
                 <button

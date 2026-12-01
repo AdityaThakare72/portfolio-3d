@@ -15,6 +15,9 @@ export interface Landmark {
   nodeIds: string[]
   // Radius of the "you are here" zone around it
   zone: number
+  // Camera framing while parked here, for tall or wide places: how far
+  // behind the rover, how high, and the height on the building to look at
+  view?: { back: number; height: number; lookY: number }
 }
 
 const ids = (pred: (n: (typeof nodes)[number]) => boolean) => nodes.filter(pred).map((n) => n.id)
@@ -38,6 +41,7 @@ export const landmarks: Landmark[] = [
     position: [0, -32],
     nodeIds: ['neon-ai'],
     zone: 9,
+    view: { back: 24, height: 9, lookY: 10 },
   },
   {
     id: 'library',
@@ -46,6 +50,7 @@ export const landmarks: Landmark[] = [
     position: [28, -16],
     nodeIds: ['legal-agent'],
     zone: 9,
+    view: { back: 16, height: 6, lookY: 4 },
   },
   {
     id: 'track',
@@ -54,6 +59,7 @@ export const landmarks: Landmark[] = [
     position: [31, 16],
     nodeIds: ['typed-decision-models'],
     zone: 12,
+    view: { back: 17, height: 10, lookY: 1.5 },
   },
   {
     id: 'lab',
@@ -70,6 +76,7 @@ export const landmarks: Landmark[] = [
     position: [-30, 15],
     nodeIds: ['equipment-maintenance'],
     zone: 10,
+    view: { back: 16, height: 7, lookY: 4.5 },
   },
   {
     id: 'harbor',
@@ -78,6 +85,7 @@ export const landmarks: Landmark[] = [
     position: [-40, -27],
     nodeIds: ids((n) => n.kind === 'oss'),
     zone: 11,
+    view: { back: 15, height: 7, lookY: 1 },
   },
   {
     id: 'workshop',

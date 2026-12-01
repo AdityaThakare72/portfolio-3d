@@ -1,5 +1,6 @@
 import type { Node } from '../../data/portfolio'
 import { openInWorld } from '../../hooks/navigation'
+import { preloadProps } from '../../hooks/preloadWorld'
 import { Badge, body, card, chip, muted, primaryButton, secondaryButton, strong, textLink } from './ui'
 
 export function ProjectCard({ project: p }: { project: Node }) {
@@ -80,6 +81,7 @@ export function ProjectCard({ project: p }: { project: Node }) {
         <button
           type="button"
           onClick={() => openInWorld(p.id)}
+          {...preloadProps}
           className={`cursor-pointer text-sm ${textLink}`}
         >
           Visit it on the 3D island →
