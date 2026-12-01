@@ -7,14 +7,15 @@ How to update this portfolio without knowing React or Three.js.
 > installed. This guide has the full details.
 
 Almost everything you'll ever change lives in **one file**:
-`src/data/portfolio.ts`. The readable page (what visitors see first),
-the 3D graph and its detail panels are all generated from it — edit the
-data once and every view updates automatically.
+`src/data/portfolio.ts`. The readable page (what visitors see first), the
+job matcher and the info cards on the 3D island are all generated from it —
+edit the data once and every view updates automatically.
 
 **Two views:** `https://adityathakare.vercel.app` opens the readable page
-(`src/components/page/`). The 3D neural-network graph opens from its
-"Explore in 3D" buttons, or directly at `https://adityathakare.vercel.app/#explore`.
-The 3D code only downloads when someone opens it, so the page loads fast.
+(`src/components/page/`). The 3D island (`src/world/`, see section 10b) opens
+from the "Explore in 3D" buttons, or directly at
+`https://adityathakare.vercel.app/#explore`. The 3D code only downloads when
+someone opens it, so the page loads fast.
 
 **Golden rules:**
 
@@ -62,21 +63,19 @@ on the readable page's project card. Only write numbers you've actually measured
 **Demo GIF/video:** record 20–40 seconds of the app, save it as a `.gif`
 or `.mp4` in the `public/demos/` folder, and set
 `media: '/demos/<file name>'`.
-It shows at the top of the project card and the 3D panel.
+It shows at the top of the project card.
 Streamlit demo links automatically get a "may take ~30s to wake up"
 note.
 
-Use `shortLabel` when the full name is long: the graph label stays short so
-it doesn't collide with its neighbours, while the panel and the readable page still
-show the full `label`. Overlapping labels also hide themselves
-automatically (projects win over skills, the hovered node always wins).
+Use `shortLabel` when the full name is long: the island's signs use the
+short name, while the readable page still shows the full `label`.
 
 For a client project with no public links, delete the whole `links: { ... },`
-block — the panel will automatically show a "Client Project" badge instead
+block — the card will automatically show a "Client project" badge instead
 of buttons.
 
-**Work in progress?** Add `status: 'in-progress',` to the block. The panel
-and the readable page then show an "In progress" badge. Delete that one line when
+**Work in progress?** Add `status: 'in-progress',` to the block. The
+readable page and the island then show an "In progress" badge. Delete that one line when
 the project is done.
 
 **Connect it to skills.** Find `const projectSkillEdges`.
@@ -96,17 +95,15 @@ skill IDs — or search the file for the skill's label).
 ```
 
 Category IDs: `cat-languages`, `cat-genai`, `cat-vectorstores`,
-`cat-mldl`, `cat-backend`, `cat-mlops`, `cat-dataviz`.
+`cat-mldl`, `cat-backend`, `cat-mlops`.
 
-**Layout:** positions are computed automatically — projects spread
-evenly around a ring and the vertical spread stays centered, so another
-project just works. If the graph ever
-feels crowded, increase `const PROJECT_RADIUS = 10` (line ~87) to `11`
-or `12`.
+Done. The project appears on the readable page and in the job matcher.
+Projects with a `story` get a full card there; the rest are listed under
+"More projects".
 
-Done. The project appears in the graph, the detail panel, and the
-readable page. Projects with a `story` get a full card there; the rest
-are listed under "Also building".
+**On the 3D island:** a project without a `story` shows up in **The
+Workshop** by itself. A project with a `story` needs its own place on the
+island; until it has one it isn't shown there (see section 10b).
 
 ---
 
@@ -172,7 +169,7 @@ listing all happen automatically.
 ```ts
   {
     id: 'blog-my-topic',
-    label: 'Short Title For The Graph',
+    label: 'Short Title',
     description:
       'One sentence describing what the article covers.',
     links: {
@@ -198,7 +195,7 @@ Optionally connect it to a related skill in `const blogSkillEdges`
 ```ts
   {
     id: 'cert-aws-ml',
-    label: 'AWS ML Specialty',                  // short — shown in the graph
+    label: 'AWS ML Specialty',                  // short name
     description: 'AWS Certified Machine Learning — Amazon · Jan 2027',
     credentialId: 'ABC123',                     // delete if there is none
     links: {
@@ -221,8 +218,8 @@ skill in `const certSkillEdges`:
 ## 6. Updating experience / open source / education
 
 **File:** `src/data/portfolio.ts` — find `const infoDefs`. Each block has
-a `kind`, which decides where it shows up on the readable page, in the
-3D panel and the About modal:
+a `kind`, which decides where it shows up on the readable page and on the
+3D island:
 
 | `kind` | Blocks today | Shown in |
 |---|---|---|
@@ -250,9 +247,9 @@ A job has a `role`, its dates in `description`, and a `highlights` list
   },
 ```
 
-To link a job or contribution to skills in the 3D graph (and in the
-keyword job match), add edges in `const infoEdges` near the bottom of
-the file, like the `neon-ai` ones.
+To link a job or contribution to skills for the keyword job match, add
+edges in `const infoEdges` near the bottom of the file, like the `neon-ai`
+ones.
 
 ---
 
@@ -277,10 +274,9 @@ between the `>` and `<` or inside the quotes):
 | What | File | What to look for |
 |---|---|---|
 | Headline and the line under it (everywhere on the site; the resume has its own) | `src/data/portfolio.ts` | `export const HEADLINE` and `export const TAGLINE` near the top |
-| Summary paragraph (readable page + About modal) | `src/data/portfolio.ts` | `export const SUMMARY` |
+| Summary paragraph (readable page + the island's Home base card) | `src/data/portfolio.ts` | `export const SUMMARY` |
 | "Open to … roles" availability line (everywhere) | `src/data/portfolio.ts` | `export const AVAILABILITY` |
 | Stat tiles on the readable page | `src/components/page/ReadablePage.tsx` | `const stats = [` |
-| Stat line on the 3D landing | `src/components/ui/HeroOverlay.tsx` | `3+ years in applied AI · …` |
 | Page title, description, social share tags | `index.html` | `<title>`, `og:*`, `twitter:*` (site URL is `https://adityathakare.vercel.app`) |
 
 The "deployed AI systems" number counts itself: a project in
@@ -297,26 +293,11 @@ their `prStatus`, so a merged PR is a one-word edit. The "3+ years" and
 
 ## 8. Changing social links
 
-Two places define GitHub / LinkedIn / Email:
+GitHub / LinkedIn / Email are defined on the readable page:
 
 **Readable page:** `src/components/page/ReadablePage.tsx`, the
 `const socials = [` list near the top, plus the "Get in touch" section at
 the bottom (search for `mailto:`).
-
-**3D landing buttons:** `src/components/ui/HeroOverlay.tsx`, top of file:
-
-```ts
-const socials = [
-  { label: 'GitHub', href: 'https://github.com/AdityaThakare72' },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/aditya-thakare72/' },
-  { label: 'Email', href: 'mailto:adityathakare72@gmail.com' },
-]
-```
-
-**Contact modal:** `src/components/ui/ContactOverlay.tsx`, the
-`const items = [` list at the top — same idea, edit the `href` and
-`label` values.
-
 
 ---
 
@@ -339,54 +320,69 @@ JPEG of the same name.
 
 ## 10. Changing colors / accent
 
-**File:** `src/data/portfolio.ts`, top of the file:
-
-```ts
-export const COLORS = {
-  background: '#030712',   // page + scene background
-  project: '#38bdf8',      // projects (sky blue = accent)
-  category: '#a78bfa',     // skill categories; skills use a darker shade
-  blog: '#f472b6',         // blog posts (pink)
-  cert: '#34d399',         // certifications (emerald)
-  info: '#fbbf24',         // experience, open source, education (amber)
-  edge: 'rgba(148,163,184,0.1)',
-  text: '#f1f5f9',
-  accent: '#38bdf8',
-}
-```
-
-Rule: **one color per node type**, so every color means one thing. Don't
-give a category its own color — if it matches another type's color, the
-graph becomes confusing. The legend (`src/components/ui/Legend.tsx`)
-uses the same colors; update it if you change one here.
-
-Heads-up: the 2D buttons and pills use Tailwind classes like `bg-sky-400`
-spread across `src/components/ui/` — changing the whole site's accent
-means touching those too. Keep the accent sky-blue unless you're ready
+The readable page uses Tailwind classes like `bg-sky-600` /
+`dark:bg-sky-400`, mostly through the shared styles in
+`src/components/page/ui.tsx`. Keep the accent sky-blue unless you're ready
 for a bigger find-and-replace.
+
+The 3D island has its own palette in `src/world/palette.ts` (sky, sea,
+grass, building colors). Change a value there and the whole island
+follows.
 
 ---
 
-## 10b. How the graph behaves (nothing to edit)
+## 10b. The 3D island
 
-- **Legend:** hover a row to preview that group, click to lock it as a
-  filter and fly there. Skill category chips filter one category plus the
-  projects using it. Esc or the "Showing: … ✕" chip clears it. Counts
-  update from the data automatically.
-- **Panels:** "Used in", "Certifications" and "Writing" links open the
-  linked node. Previous / Next (or ← → keys) step through projects,
-  certs, blogs, the skills of one category, etc.
-- **Auto-rotate:** pauses while the pointer moves or hovers, resumes
-  after 3 s idle, and never runs for visitors who set "reduce motion" in
-  their OS.
+Opening "Explore in 3D" (or `/#explore`) loads a small island you can drive
+around in a rover. Each place on the island shows part of your data:
+
+| Place | Shows |
+|---|---|
+| Home base | headline, summary, availability, MITU, education |
+| Neon AI Tower | the `neon-ai` job |
+| The Law Library | `legal-agent` |
+| Router Race Track | `typed-decision-models` |
+| Research Lab | `research-agent` |
+| The Factory | `equipment-maintenance` |
+| Open Source Harbour | every `kind: 'oss'` PR (docked boat = merged, boat waiting outside = open) |
+| The Workshop | every project without a `story` |
+
+The cards read from `portfolio.ts`, so editing a project updates its card.
+Merging a PR (`prStatus: 'merged'`) docks its boat automatically.
+
+**Files** (`src/world/`):
+
+- `landmarks.ts` — the list of places: title, one-line tagline, position
+  on the island and which data ids the card shows. Start here.
+- `Landmarks.tsx` — what each place looks like (built from simple shapes).
+- `Rover.tsx` — driving, camera and the "jump to a place" logic.
+- `Hud.tsx` — the buttons, info card, Places list and phone joystick.
+- `Island.tsx` — ground, sea, trees, rocks and paths.
+- `palette.ts` — colors.
+
+**A new project with a `story`:** the simplest option is to point an
+existing place at it — add its id to that place's `nodeIds` in
+`landmarks.ts` (the card then shows both). A brand-new building needs a
+new entry in `landmarks.ts` and a new shape in `Landmarks.tsx`; that's a
+code change, so ask for help or follow the existing ones closely.
+
+**From the readable page:** "Visit it on the 3D island →" on a project card
+opens the island parked at that project's place. In the job matcher,
+"Light these up on the 3D island →" puts a light beam over every place
+that matches the job description.
+
+**Controls:** W A S D or the arrow keys on a computer, a joystick on
+phones, and a **Places** button to jump anywhere without driving. If WebGL
+is unavailable the island shows a short message and a link back to the
+page.
 
 ---
 
 ## 10c. Light / dark theme (nothing to edit)
 
 The readable page follows the visitor's OS setting; the sun/moon button
-in its header overrides it and is remembered. The 3D graph is always
-dark. When adding something to the page, give each color a light and a
+in its header overrides it and is remembered. The 3D island always uses
+its own daytime colors. When adding something to the page, give each color a light and a
 `dark:` version — the shared styles in `src/components/page/ui.tsx`
 already do this, so reuse them.
 
@@ -449,8 +445,7 @@ previews stay current:
 2. Open http://localhost:5173 in Chrome.
 3. Open DevTools (F12) → toggle device toolbar (Ctrl+Shift+M) → set
    "Responsive" size to exactly **1200 × 630**.
-4. Wait for the graph to settle, then DevTools menu (⋮) → "Capture
-   screenshot".
+4. DevTools menu (⋮) → "Capture screenshot".
 5. Save/rename it to `public/og-image.png` (overwrite the old one).
 6. Commit and push. After deploying, verify with https://www.opengraph.xyz
    by pasting your site URL.

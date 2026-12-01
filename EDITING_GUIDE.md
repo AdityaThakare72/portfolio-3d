@@ -141,7 +141,7 @@ in `public/demos/`. To add or replace one:
     mediaNote: 'Recorded from the live demo',
 ```
 
-The video then plays at the top of that project's card and 3D panel,
+The video then plays at the top of that project's card,
 with the caption underneath. If you sped the recording up, say so in
 the caption. (A `.gif` works the same way.)
 
