@@ -3,44 +3,32 @@ import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { BUG_COUNT, TOKEN_COUNT, useGame } from './game'
-import { ISLAND_RADIUS, landmarks } from './landmarks'
+import { landmarks } from './landmarks'
+import { roadAt } from './roadPath'
+import { LAND_RADIUS, SEA_LEVEL, heightAt } from './terrain'
 import { P } from './palette'
 import { useHideBehindCamera } from './hideBehindCamera'
 import { sfx } from './sound'
 import { roverPose } from './store'
 
-// Deterministic random so tokens are always in the same spots
-function seeded(seed: number) {
-  return () => {
-    seed = (seed * 16807) % 2147483647
-    return (seed - 1) / 2147483646
-  }
-}
-
-const clearOfPlaces = (x: number, z: number, pad: number) =>
-  landmarks.every((l) => Math.hypot(x - l.position[0], z - l.position[1]) > l.zone * 0.75 + pad)
-
 const near = (x: number, z: number, r: number) => Math.hypot(roverPose.x - x, roverPose.z - z) < r
 
 // ---------------------------------------------------------------------------
-// Tokens: half along the paths (easy), half hidden around the island
+// Tokens: all on the road, three in each stretch between two places, so
+// following the coins always leads to the next place
 // ---------------------------------------------------------------------------
 
 function tokenSpots(): [number, number][] {
+  const order = [...landmarks].sort((a, b) => a.u - b.u)
   const spots: [number, number][] = []
-  for (const l of landmarks) {
-    if (l.id === 'home') continue
-    for (const t of [0.45, 0.58]) spots.push([l.position[0] * t, l.position[1] * t])
-  }
-  const rand = seeded(42)
-  let tries = 0
-  while (spots.length < TOKEN_COUNT && tries++ < 3000) {
-    const r = 14 + rand() * (ISLAND_RADIUS - 20)
-    const a = rand() * Math.PI * 2
-    const x = Math.cos(a) * r
-    const z = Math.sin(a) * r
-    if (clearOfPlaces(x, z, 3) && spots.every(([sx, sz]) => Math.hypot(sx - x, sz - z) > 8)) spots.push([x, z])
-  }
+  order.forEach((l, i) => {
+    const next = order[(i + 1) % order.length]
+    const gap = (next.u - l.u + 1) % 1
+    for (const f of [0.4, 0.58, 0.76]) {
+      const p = roadAt(l.u + gap * f)
+      spots.push([p.x, p.z])
+    }
+  })
   return spots.slice(0, TOKEN_COUNT)
 }
 
@@ -55,7 +43,7 @@ function Tokens() {
       const g = refs.current[i]
       if (!g) return
       g.rotation.y = t * 2 + i
-      g.position.y = 1.3 + Math.sin(t * 2.5 + i) * 0.2
+      g.position.y = heightAt(x, z) + 1.3 + Math.sin(t * 2.5 + i) * 0.2
       if (!game.tokens.includes(i) && near(x, z, 2.2)) {
         game.collectToken(i)
         if (useGame.getState().tokens.length === TOKEN_COUNT) sfx.done()
@@ -67,7 +55,7 @@ function Tokens() {
     <>
       {spots.map(([x, z], i) =>
         collected.includes(i) ? null : (
-          <group key={i} ref={(g) => { refs.current[i] = g }} position={[x, 1.3, z]}>
+          <group key={i} ref={(g) => { refs.current[i] = g }} position={[x, heightAt(x, z) + 1.3, z]}>
             <mesh castShadow rotation={[Math.PI / 2, 0, 0]}>
               <cylinderGeometry args={[0.55, 0.55, 0.14, 12]} />
               <meshStandardMaterial color={P.amber} emissive={P.amber} emissiveIntensity={0.45} metalness={0.4} roughness={0.35} flatShading />
@@ -120,7 +108,7 @@ function Bug({ i, home }: { i: number; home: [number, number] }) {
     const hx = s.x - home[0]
     const hz = s.z - home[1]
     if (Math.hypot(hx, hz) > 9) s.heading = Math.atan2(-hx, -hz)
-    g.current.position.set(s.x, 0.25, s.z)
+    g.current.position.set(s.x, heightAt(s.x, s.z) + 0.25, s.z)
     g.current.rotation.y = s.heading
     if (legs.current) legs.current.rotation.z = Math.sin(clock.elapsedTime * 25) * 0.25
     if (d < 1.9) {
@@ -130,7 +118,7 @@ function Bug({ i, home }: { i: number; home: [number, number] }) {
   })
   if (fixed) return null
   return (
-    <group ref={g} position={[home[0], 0.25, home[1]]}>
+    <group ref={g} position={[home[0], heightAt(home[0], home[1]) + 0.25, home[1]]}>
       <mesh castShadow scale={[0.55, 0.35, 0.75]}>
         <sphereGeometry args={[0.7, 10, 8]} />
         <meshStandardMaterial color={P.rose} flatShading />
@@ -162,11 +150,9 @@ function Bugs() {
     () =>
       BUG_HOMES.slice(0, BUG_COUNT).map((id) => {
         const l = landmarks.find((x) => x.id === id) ?? landmarks[0]
-        // Out on the path in front of the place, between it and home base
+        // On the pad beside the place, just off the road
         const [x, z] = l.position
-        const d = Math.hypot(x, z) || 1
-        const back = l.zone + 3
-        return [x - (x / d) * back, z - (z / d) * back] as [number, number]
+        return [(x + l.parking.x) / 2, (z + l.parking.z) / 2] as [number, number]
       }),
     [],
   )
@@ -214,14 +200,14 @@ function Ghost() {
     const speed = fleeing ? 9 : 2.5
     s.x += Math.sin(s.heading) * speed * dt
     s.z += Math.cos(s.heading) * speed * dt
-    // Stay on the island
+    // Stay over the meadows, away from the beach
     const r = Math.hypot(s.x, s.z)
-    if (r > ISLAND_RADIUS - 8) {
-      s.x *= (ISLAND_RADIUS - 8) / r
-      s.z *= (ISLAND_RADIUS - 8) / r
+    if (r > LAND_RADIUS - 22) {
+      s.x *= (LAND_RADIUS - 22) / r
+      s.z *= (LAND_RADIUS - 22) / r
       s.heading = Math.atan2(-s.x, -s.z)
     }
-    gr.position.set(s.x, 1.8 + Math.sin(t * 2) * 0.35, s.z)
+    gr.position.set(s.x, Math.max(heightAt(s.x, s.z), SEA_LEVEL) + 1.8 + Math.sin(t * 2) * 0.35, s.z)
     gr.rotation.y = s.heading
     if (mat.current) mat.current.opacity = 0.55 + Math.sin(t * 3) * 0.15
     s.lineIn -= dt
@@ -241,7 +227,7 @@ function Ghost() {
     }
   })
   return (
-    <group ref={g} position={[-20, 1.8, 30]}>
+    <group ref={g} position={[-20, heightAt(-20, 30) + 1.8, 30]}>
       <mesh castShadow>
         <sphereGeometry args={[0.9, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.6]} />
         <meshStandardMaterial ref={mat} color={P.white} transparent opacity={0.6} flatShading side={THREE.DoubleSide} />

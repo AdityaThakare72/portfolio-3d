@@ -2,7 +2,8 @@ import { useFrame } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useGame } from './game'
-import { ISLAND_RADIUS, landmarks } from './landmarks'
+import { ISLAND_RADIUS } from './landmarks'
+import { clearGround, heightAt } from './terrain'
 import { roverPose } from './store'
 import { windTime } from './wind'
 
@@ -17,16 +18,8 @@ function seeded(seed: number) {
   }
 }
 
-// Keep decorations off the places and the paths
-function clearSpot(x: number, z: number) {
-  return landmarks.every((l) => {
-    const [lx, lz] = l.position
-    if (Math.hypot(x - lx, z - lz) < l.zone * 0.8) return false
-    if (l.id === 'home') return true
-    const t = Math.max(0, Math.min(1, (x * lx + z * lz) / (lx * lx + lz * lz)))
-    return Math.hypot(x - lx * t, z - lz * t) > 2.2
-  })
-}
+// Keep decorations on dry land, off the road and the places
+const clearSpot = (x: number, z: number) => clearGround(x, z, 5)
 
 // ---------------------------------------------------------------------------
 // Grass: thousands of instanced blades, bent by a tiny vertex shader
@@ -81,7 +74,7 @@ function Grass({ count }: { count: number }) {
       const x = Math.cos(a) * r
       const z = Math.sin(a) * r
       if (!clearSpot(x, z)) continue
-      dummy.position.set(x, 0, z)
+      dummy.position.set(x, heightAt(x, z), z)
       dummy.rotation.set(0, rand() * Math.PI, 0)
       const s = 0.7 + rand() * 0.9
       dummy.scale.set(s, s * (0.8 + rand() * 0.6), s)
@@ -135,7 +128,7 @@ function Pollen({ count }: { count: number }) {
       const wx = ((s.x + t * s.s * 0.8 - roverPose.x + 30) % 60 + 60) % 60 - 30 + roverPose.x
       const wz = ((s.z + Math.sin(t * 0.2 + s.p) * 2 - roverPose.z + 30) % 60 + 60) % 60 - 30 + roverPose.z
       positions[i * 3] = wx
-      positions[i * 3 + 1] = s.y + Math.sin(t * s.s + s.p) * 0.6
+      positions[i * 3 + 1] = roverPose.y + s.y + Math.sin(t * s.s + s.p) * 0.6
       positions[i * 3 + 2] = wz
     })
     const attr = points.current?.geometry.getAttribute('position')
@@ -186,7 +179,7 @@ function Butterfly({ i }: { i: number }) {
     if (!g.current) return
     const x = home.x + Math.cos(t) * home.r + Math.sin(t * 2.3) * 0.8
     const z = home.z + Math.sin(t * 0.8) * home.r
-    g.current.position.set(x, 1.4 + Math.sin(t * 3.1) * 0.5, z)
+    g.current.position.set(x, heightAt(x, z) + 1.4 + Math.sin(t * 3.1) * 0.5, z)
     g.current.rotation.y = Math.atan2(-Math.sin(t) * home.r, Math.cos(t * 0.8) * home.r * 0.8)
     const flap = Math.sin(clock.elapsedTime * 14 + home.p) * 0.9
     if (left.current) left.current.rotation.z = 0.2 + flap
@@ -269,42 +262,6 @@ function Birds() {
   )
 }
 
-// ---------------------------------------------------------------------------
-// Shore foam: a soft white ring that breathes in and out with the waves
-// ---------------------------------------------------------------------------
-
-function ShoreFoam() {
-  const inner = useRef<THREE.Mesh>(null)
-  const outer = useRef<THREE.Mesh>(null)
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime
-    const swell = (Math.sin(t * 0.7) + 1) / 2
-    if (inner.current) {
-      const m = inner.current.material as THREE.MeshBasicMaterial
-      m.opacity = 0.35 + swell * 0.35
-      inner.current.scale.setScalar(1 + swell * 0.012)
-    }
-    if (outer.current) {
-      const m = outer.current.material as THREE.MeshBasicMaterial
-      m.opacity = 0.25 * (1 - swell)
-      outer.current.scale.setScalar(1.01 + swell * 0.03)
-    }
-  })
-  const R = ISLAND_RADIUS + 4.6
-  return (
-    <>
-      <mesh ref={inner} position={[0, -0.86, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[R, R + 2.2, 64]} />
-        <meshBasicMaterial color="#ffffff" transparent opacity={0.5} depthWrite={false} />
-      </mesh>
-      <mesh ref={outer} position={[0, -0.87, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[R + 2.6, R + 3.8, 64]} />
-        <meshBasicMaterial color="#ffffff" transparent opacity={0.2} depthWrite={false} />
-      </mesh>
-    </>
-  )
-}
-
 export default function Life() {
   const high = useGame((s) => s.quality === 'high')
   // One shared clock for every swaying shader (grass, tree tops)
@@ -317,7 +274,6 @@ export default function Life() {
       <Pollen count={high ? 140 : 60} />
       <Butterflies count={high ? 8 : 4} />
       <Birds />
-      <ShoreFoam />
     </>
   )
 }

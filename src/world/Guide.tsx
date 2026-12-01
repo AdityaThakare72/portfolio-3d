@@ -44,7 +44,7 @@ export default function Guide() {
     const { x, z, yaw } = roverPose
     target.set(
       x + Math.cos(yaw) * -side + Math.sin(yaw) * back,
-      3.1 + Math.sin(t * 2) * 0.25,
+      roverPose.y + 2.6 + Math.sin(t * 2) * 0.25,
       z - Math.sin(yaw) * -side + Math.cos(yaw) * back,
     )
     // Jumps (Places, page links) move the rover far away: snap instead of flying
