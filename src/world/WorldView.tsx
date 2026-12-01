@@ -1,13 +1,16 @@
+import { PerformanceMonitor } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { Physics, RigidBody } from '@react-three/rapier'
 import { Suspense, useEffect, useState } from 'react'
 import { useView } from '../hooks/useView'
+import Atmosphere from './Atmosphere'
 import Collectibles from './Collectibles'
+import { useGame } from './game'
 import Guide from './Guide'
 import Hud from './Hud'
 import Island from './Island'
 import Landmarks from './Landmarks'
-import { P } from './palette'
+import { P, SKY } from './palette'
 import Rover from './Rover'
 import { stopSound } from './sound'
 import { useWorld } from './store'
@@ -70,6 +73,7 @@ function NoWebGL() {
 
 export default function WorldView() {
   const [webgl] = useState(hasWebGL)
+  const high = useGame((s) => s.quality === 'high')
 
   // Start fresh each time the world is opened (Tok's chat is kept)
   useEffect(
@@ -85,23 +89,19 @@ export default function WorldView() {
 
   if (!webgl) return <NoWebGL />
   return (
-    <div className="fixed inset-0" style={{ background: P.sky }}>
-      <Canvas shadows dpr={[1, 1.75]} camera={{ fov: 55, near: 0.5, far: 400, position: [0, 8, 0] }}>
-        <color attach="background" args={[P.sky]} />
-        <fog attach="fog" args={[P.fog, 60, 170]} />
-        <hemisphereLight args={['#ffffff', P.grassDark, 0.9]} />
-        <directionalLight
-          position={[30, 45, 20]}
-          intensity={1.6}
-          castShadow
-          shadow-mapSize={[2048, 2048]}
-          shadow-camera-left={-70}
-          shadow-camera-right={70}
-          shadow-camera-top={70}
-          shadow-camera-bottom={-70}
-          shadow-camera-far={150}
-          shadow-bias={-0.0005}
+    <div className="fixed inset-0" style={{ background: SKY.horizon }}>
+      <Canvas shadows={high} dpr={high ? [1, 1.5] : [1, 1]} camera={{ fov: 55, near: 0.5, far: 400, position: [0, 8, 0] }}>
+        {/* Weak device struggling? Drop to low quality once, and say so */}
+        <PerformanceMonitor
+          onDecline={() => {
+            const g = useGame.getState()
+            if (g.quality === 'high') {
+              g.setQuality('low')
+              g.showToast('Switched to low quality for smoother driving. You can change it in the top bar.', 5000)
+            }
+          }}
         />
+        <Atmosphere />
         <Suspense fallback={null}>
           <Physics gravity={[0, -20, 0]}>
             <Island />
@@ -113,6 +113,12 @@ export default function WorldView() {
           <Collectibles />
         </Suspense>
       </Canvas>
+      {/* Soft vignette: draws the eye to the middle, costs nothing */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0"
+        style={{ background: 'radial-gradient(ellipse at center, transparent 55%, rgba(60,40,30,0.28) 100%)' }}
+      />
       <Hud />
     </div>
   )
