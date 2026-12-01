@@ -587,6 +587,8 @@ export const projectStats = {
     projectDefs.filter(isDeployed).length + infoDefs.filter((d) => d.inProduction).length,
   // Other projects with public code, built or still in progress
   onGithub: projectDefs.filter((p) => !isDeployed(p) && p.links?.source).length,
+  // Client systems in production (jobs with inProduction)
+  inProduction: infoDefs.filter((d) => d.inProduction).length,
 }
 
 // Open-source PRs, counted from the 'oss' entries: when a PR is merged,

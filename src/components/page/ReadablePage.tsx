@@ -51,7 +51,9 @@ const stats = [
   { value: '3+ years', label: 'in applied AI' },
   {
     value: `${projectStats.deployed}`,
-    label: 'deployed AI systems, 1 in client production',
+    label: projectStats.inProduction
+      ? `deployed AI systems, ${projectStats.inProduction} in client production`
+      : 'deployed AI systems',
     note: projectStats.onGithub ? `+${projectStats.onGithub} more projects on GitHub` : undefined,
   },
   {
