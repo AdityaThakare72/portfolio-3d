@@ -337,6 +337,7 @@ export default function Hud() {
   const setPlaces = useWorld((s) => s.setPlacesOpen)
   const chatOpen = useWorld((s) => s.chatOpen)
   const setChatOpen = useWorld((s) => s.setChatOpen)
+  const toast = useGame((s) => s.toast)
   const [hint, setHint] = useState(true)
   const touchScreen = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
 
@@ -386,7 +387,7 @@ export default function Hud() {
 
       {!(touchScreen && chatOpen) && <InfoCard />}
 
-      {hint && !chatOpen && (
+      {hint && !chatOpen && !toast && (
         <div className="absolute bottom-44 left-1/2 w-[min(92vw,420px)] -translate-x-1/2 rounded-2xl bg-slate-900/80 px-4 py-3 text-center text-sm text-white shadow-lg sm:bottom-8">
           {touchScreen ? 'Drag the joystick to drive.' : 'Drive with W A S D or the arrow keys.'} Park next to a
           building to read about it, open <span className="font-semibold">Places</span> to jump straight there, or
