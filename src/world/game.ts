@@ -48,7 +48,7 @@ interface GameState extends Saved {
   fixBug: (i: number) => void
   catchGhost: () => void
   setSound: (on: boolean) => void
-  showToast: (text: string) => void
+  showToast: (text: string, ms?: number) => void
   reset: () => void
 }
 
@@ -63,10 +63,10 @@ export const useGame = create<GameState>((set, get) => {
   return {
     ...load(),
     toast: null,
-    showToast: (text) => {
+    showToast: (text, ms = 3200) => {
       clearTimeout(toastTimer)
       set({ toast: { text, id: ++toastId } })
-      toastTimer = setTimeout(() => set({ toast: null }), 3200)
+      toastTimer = setTimeout(() => set({ toast: null }), ms)
     },
     collectToken: (i) => {
       if (get().tokens.includes(i)) return
@@ -76,7 +76,7 @@ export const useGame = create<GameState>((set, get) => {
       if (tokens.length === TOKEN_COUNT) {
         get().showToast('All tokens collected: context window full! Your rover is now gold. 🏆')
       } else if (tokens.length === 1) {
-        get().showToast(`Token collected! ${TOKEN_COUNT - 1} more hidden around the island.`)
+        get().showToast(`A little game: collect all ${TOKEN_COUNT} 🪙 tokens for a gold rover, and fix the 🐞 bugs on the way.`, 6500)
       }
     },
     fixBug: (i) => {
@@ -85,7 +85,12 @@ export const useGame = create<GameState>((set, get) => {
       set({ bugs })
       persist()
       get().showToast(
-        bugs.length === BUG_COUNT ? 'All bugs fixed. Ship it! 🚀' : `Bug fixed! ${BUG_COUNT - bugs.length} left.`,
+        bugs.length === BUG_COUNT
+          ? 'All bugs fixed. Ship it! 🚀'
+          : bugs.length === 1 && get().tokens.length === 0
+            ? `Bug fixed! A little game: fix all ${BUG_COUNT} 🐞 and collect the 🪙 tokens.`
+            : `Bug fixed! ${BUG_COUNT - bugs.length} left.`,
+        bugs.length === 1 && get().tokens.length === 0 ? 6500 : 3200,
       )
     },
     catchGhost: () => {
