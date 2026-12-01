@@ -1,0 +1,194 @@
+import { landmarks } from './landmarks'
+import { ROAD_WIDTH, SAMPLES, nearestOnRoad, road } from './roadPath'
+
+// The island's ground: rolling hills from seeded noise, a beach ring and a
+// sea floor that drops away, with the road and each place's pad smoothed
+// flat. One grid feeds the visible mesh, the physics heightfield and
+// heightAt(), so what you see is what you drive on.
+
+export const SEA_LEVEL = 0
+export const LAND_RADIUS = 100
+export const WORLD_SIZE = 300
+export const GRID = 128 // quads per side
+const STEP = WORLD_SIZE / GRID
+const HALF = WORLD_SIZE / 2
+
+// Value noise + fbm, seeded, so the island is the same on every visit
+function hash(x: number, z: number) {
+  const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453
+  return s - Math.floor(s)
+}
+function noise(x: number, z: number) {
+  const xi = Math.floor(x)
+  const zi = Math.floor(z)
+  const xf = x - xi
+  const zf = z - zi
+  const u = xf * xf * (3 - 2 * xf)
+  const v = zf * zf * (3 - 2 * zf)
+  const a = hash(xi, zi)
+  const b = hash(xi + 1, zi)
+  const c = hash(xi, zi + 1)
+  const d = hash(xi + 1, zi + 1)
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v
+}
+function fbm(x: number, z: number) {
+  let sum = 0
+  let amp = 0.5
+  let f = 1
+  for (let o = 0; o < 4; o++) {
+    sum += noise(x * f, z * f) * amp
+    f *= 2
+    amp *= 0.5
+  }
+  return sum / 0.9375
+}
+
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
+  return t * t * (3 - 2 * t)
+}
+
+// A small bay below the harbour, so its jetty reaches open water
+const harbour = landmarks.find((l) => l.id === 'harbor')
+const cove = harbour
+  ? (() => {
+      const [hx, hz] = harbour.position
+      // Push out from the road, away from the island
+      const dx = hx - harbour.parking.x
+      const dz = hz - harbour.parking.z
+      const len = Math.hypot(dx, dz) || 1
+      return { x: hx + (dx / len) * 16, z: hz + (dz / len) * 16 }
+    })()
+  : null
+
+// Raw landscape before the road is cut in
+function natural(x: number, z: number) {
+  const r = Math.hypot(x, z)
+  // Slight wobble on the coastline so it isn't a perfect circle
+  const coast = LAND_RADIUS + (noise(Math.atan2(z, x) * 3 + 10, 4) - 0.5) * 14
+  let land = 1 - smooth(coast - 22, coast + 4, r)
+  if (cove) land *= smooth(6, 20, Math.hypot(x - cove.x, z - cove.z))
+  const hills = Math.pow(fbm(x * 0.012 + 3, z * 0.012 + 7), 1.35) * 26
+  const gentle = fbm(x * 0.05, z * 0.05) * 1.2
+  return land * (1.2 + hills + gentle) + (1 - land) * -7
+}
+
+// Road height: the landscape under it, smoothed, kept above the sea and
+// limited to a 10% grade so the car never rolls back
+const MAX_GRADE = 0.1
+export const roadHeight: number[] = (() => {
+  let h = road.map((p) => Math.max(natural(p.x, p.z), 1.2))
+  for (let pass = 0; pass < 12; pass++) {
+    h = h.map((_, i) => {
+      let s = 0
+      for (let k = -4; k <= 4; k++) s += h[(i + k + SAMPLES) % SAMPLES]
+      return s / 9
+    })
+  }
+  const seg = (i: number) => {
+    const a = road[i]
+    const b = road[(i + 1) % SAMPLES]
+    return Math.hypot(b.x - a.x, b.z - a.z)
+  }
+  // Clamp the grade both ways round the loop until it settles
+  for (let it = 0; it < 6; it++) {
+    for (let i = 0; i < SAMPLES * 2; i++) {
+      const a = i % SAMPLES
+      const b = (i + 1) % SAMPLES
+      const lim = seg(a) * MAX_GRADE
+      if (h[b] > h[a] + lim) h[b] = h[a] + lim
+      if (h[b] < h[a] - lim) h[b] = h[a] - lim
+    }
+    for (let i = SAMPLES * 2; i > 0; i--) {
+      const a = i % SAMPLES
+      const b = (i - 1) % SAMPLES
+      const lim = seg(b) * MAX_GRADE
+      if (h[b] > h[a] + lim) h[b] = h[a] + lim
+      if (h[b] < h[a] - lim) h[b] = h[a] - lim
+    }
+  }
+  return h
+})()
+
+function roadHeightAt(u: number) {
+  const f = u * SAMPLES
+  const i = Math.floor(f)
+  const k = f - i
+  return roadHeight[i % SAMPLES] * (1 - k) + roadHeight[(i + 1) % SAMPLES] * k
+}
+
+// Each place sits on a flat pad level with the road beside it
+const pads = landmarks.map((l) => ({
+  x: l.position[0],
+  z: l.position[1],
+  // The harbour's pad stays small so the ground falls away under its jetty
+  r: l.id === 'harbor' ? 4 : l.zone + 3,
+  h: roadHeightAt(l.u),
+}))
+
+function shaped(x: number, z: number) {
+  let h = natural(x, z)
+  // Pads first, then the road on top, so the road keeps its gentle grade
+  // even where it passes a pad
+  for (const p of pads) {
+    const d = Math.hypot(x - p.x, z - p.z)
+    const pw = 1 - smooth(p.r, p.r + (p.r < 6 ? 4 : 9), d)
+    if (pw > 0) h = h * (1 - pw) + p.h * pw
+  }
+  const near = nearestOnRoad(x, z, 16)
+  const half = ROAD_WIDTH / 2
+  const w = 1 - smooth(half + 1.5, half + 11, near.dist)
+  if (w > 0) h = h * (1 - w) + roadHeightAt(near.u) * w
+  return h
+}
+
+// The grid: heights[ix * (GRID + 1) + iz], x-major with z varying fastest,
+// which is also the layout the physics heightfield expects
+export const heights = (() => {
+  const a = new Float32Array((GRID + 1) * (GRID + 1))
+  for (let ix = 0; ix <= GRID; ix++) {
+    for (let iz = 0; iz <= GRID; iz++) {
+      a[ix * (GRID + 1) + iz] = shaped(-HALF + ix * STEP, -HALF + iz * STEP)
+    }
+  }
+  return a
+})()
+
+const at = (ix: number, iz: number) =>
+  heights[Math.min(GRID, Math.max(0, ix)) * (GRID + 1) + Math.min(GRID, Math.max(0, iz))]
+
+// Ground height anywhere, matching the drawn and physical terrain
+export function heightAt(x: number, z: number) {
+  const fx = (x + HALF) / STEP
+  const fz = (z + HALF) / STEP
+  const ix = Math.floor(fx)
+  const iz = Math.floor(fz)
+  const tx = fx - ix
+  const tz = fz - iz
+  // Same triangle split as the mesh (diagonal from (0,1) to (1,0))
+  if (tx + tz <= 1) {
+    const h00 = at(ix, iz)
+    return h00 + (at(ix + 1, iz) - h00) * tx + (at(ix, iz + 1) - h00) * tz
+  }
+  const h11 = at(ix + 1, iz + 1)
+  return h11 + (at(ix, iz + 1) - h11) * (1 - tx) + (at(ix + 1, iz) - h11) * (1 - tz)
+}
+
+// Steepness at a point (0 = flat), for colouring rock vs grass
+export function slopeAt(x: number, z: number) {
+  const e = STEP
+  const dx = heightAt(x + e, z) - heightAt(x - e, z)
+  const dz = heightAt(x, z + e) - heightAt(x, z - e)
+  return Math.hypot(dx, dz) / (2 * e)
+}
+
+export { roadHeightAt }
+
+// Somewhere on dry land, clear of the road and every place's pad
+export function clearGround(x: number, z: number, roadGap = 9) {
+  if (heightAt(x, z) < SEA_LEVEL + 1.4) return false
+  if (landmarks.some((l) => Math.hypot(x - l.position[0], z - l.position[1]) < l.zone + 4)) return false
+  // Keep a clearing in front of each place, where the camera frames it
+  if (landmarks.some((l) => Math.hypot(x - l.parking.x, z - l.parking.z) < 26)) return false
+  return nearestOnRoad(x, z, roadGap).dist > roadGap
+}
