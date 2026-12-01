@@ -7,6 +7,7 @@ import { landmarks, type Landmark } from './landmarks'
 import { P } from './palette'
 import { Beacon, Box, Cyl, Label, Roof, Tag } from './parts'
 import { useWorld } from './store'
+import { SEA_LEVEL, heightAt } from './terrain'
 
 // Every landmark is built with its front facing +z, then turned towards home base
 
@@ -324,26 +325,34 @@ function Factory() {
 function Harbour({ landmark }: { landmark: Landmark }) {
   const boats = landmark.nodeIds.map((id) => nodeById.get(id)!).filter(Boolean)
   const refs = useRef<(THREE.Group | null)[]>([])
+  // The harbour's pad sits above the sea, so a ramp runs down to a jetty
+  const water = SEA_LEVEL - heightAt(landmark.position[0], landmark.position[1])
+  const jettyY = water + 0.6
+  const RAMP = 14
+  const drop = 0.1 - jettyY
   useFrame(({ clock }) => {
     refs.current.forEach((g, i) => {
       if (!g) return
-      g.position.y = -0.3 + Math.sin(clock.elapsedTime * 1.5 + i) * 0.12
+      g.position.y = water - 0.3 + Math.sin(clock.elapsedTime * 1.5 + i) * 0.12
       g.rotation.z = Math.sin(clock.elapsedTime + i) * 0.05
     })
   })
   let open = 0
   return (
     <>
-      {/* pier towards the sea (-z, away from home) */}
+      {/* ramp from the pad down to a jetty on the water (-z, away from the road) */}
       <RigidBody type="fixed" colliders="cuboid">
-        <Box p={[0, 0.1, -8]} s={[3, 0.2, 18]} c={P.wood} />
+        <Box p={[0, (0.1 + jettyY) / 2, -RAMP / 2]} s={[3, 0.2, Math.hypot(RAMP, drop)]} r={[-Math.atan2(drop, RAMP), 0, 0]} c={P.wood} />
+        <Box p={[0, jettyY, -RAMP - 5]} s={[3.4, 0.2, 10]} c={P.wood} />
       </RigidBody>
-      {[-16, -12, -8, -4, 0].map((z) => (
-        <Cyl key={z} p={[1.6, -0.3, z]} rt={0.15} rb={0.15} h={1.2} c={P.trunk} />
+      {[-RAMP - 9, -RAMP - 5, -RAMP - 1].map((z) => (
+        <Cyl key={z} p={[1.8, jettyY - 0.6, z]} rt={0.15} rb={0.15} h={1.4} c={P.trunk} />
       ))}
       {boats.map((n, i) => {
         const merged = n.prStatus === 'merged'
-        const pos: [number, number, number] = merged ? [3.4, -0.55, -7 - i * 4] : [-4.5 - open * 3.5, -0.55, -11 - (open++ % 2) * 4]
+        const pos: [number, number, number] = merged
+          ? [3.6, water - 0.3, -RAMP - 3 - i * 4]
+          : [-5 - open * 3.5, water - 0.3, -RAMP - 8 - (open++ % 2) * 4]
         return (
           <group key={n.id} ref={(g) => { refs.current[i] = g }} position={pos}>
             <mesh scale={[1, 0.5, 2.2]} castShadow>
@@ -420,10 +429,9 @@ export default function Landmarks() {
     <>
       {landmarks.map((l) => {
         const [x, z] = l.position
-        // Face the front (+z) towards home base; home itself faces south
-        const yaw = l.id === 'home' ? 0 : Math.atan2(-x, -z)
+        // Each place stands on its flat pad, its front (+z) facing the road
         return (
-          <group key={l.id} position={[x, 0, z]} rotation={[0, yaw, 0]}>
+          <group key={l.id} position={[x, heightAt(x, z), z]} rotation={[0, l.yaw, 0]}>
             <Building landmark={l} />
             <Label id={l.id} title={l.title} y={LABEL_HEIGHT[l.id] ?? 7} />
             <Beacon id={l.id} />
