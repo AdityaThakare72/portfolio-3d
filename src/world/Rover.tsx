@@ -1,4 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber'
+import { RoundedBox } from '@react-three/drei'
 import { CuboidCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier'
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
@@ -89,8 +90,19 @@ function Wheel({ x, z, spin }: { x: number; z: number; spin: React.RefObject<num
 // An original little rover: chunky body, screen face, antenna light.
 // Parked for a moment, it unfolds into a robot: the cabin rises on a neck,
 // arms come out of the sides and it waves.
-function RoverModel({ spin, speed }: { spin: React.RefObject<number>; speed: React.RefObject<number> }) {
+function RoverModel({
+  spin,
+  speed,
+  steer,
+}: {
+  spin: React.RefObject<number>
+  speed: React.RefObject<number>
+  steer: React.RefObject<number>
+}) {
   const light = useRef<THREE.MeshStandardMaterial>(null)
+  const chassis = useRef<THREE.Group>(null)
+  const lastSpeed = useRef(0)
+  const pitch = useRef(0)
   const head = useRef<THREE.Group>(null)
   const neck = useRef<THREE.Mesh>(null)
   const arms = useRef<(THREE.Group | null)[]>([])
@@ -107,6 +119,17 @@ function RoverModel({ spin, speed }: { spin: React.RefObject<number>; speed: Rea
     // Fold away fast when driving off, unfold gently
     unfold.current += (target - unfold.current) * (1 - Math.exp(-dt * (target ? 3 : 9)))
     const u = unfold.current
+    // Driving feel: lean out of turns, dip when braking, a little bounce
+    if (chassis.current) {
+      const v = speed.current
+      const accel = (v - lastSpeed.current) / Math.max(dt, 0.001)
+      lastSpeed.current = v
+      pitch.current += (Math.max(-1, Math.min(1, accel / 25)) * 0.06 - pitch.current) * (1 - Math.exp(-dt * 6))
+      const lean = steer.current * Math.min(1, Math.abs(v) / 12) * 0.09 * Math.sign(v || 1)
+      chassis.current.rotation.z += (lean - chassis.current.rotation.z) * (1 - Math.exp(-dt * 6))
+      chassis.current.rotation.x = -pitch.current
+      chassis.current.position.y = Math.sin(t * 13) * 0.025 * Math.min(1, Math.abs(v) / 8)
+    }
     if (head.current) head.current.position.y = 1.2 + u * 0.95
     if (neck.current) {
       neck.current.scale.y = Math.max(0.01, u)
@@ -125,8 +148,8 @@ function RoverModel({ spin, speed }: { spin: React.RefObject<number>; speed: Rea
   const bodyColor = gold ? P.amber : P.accent
   return (
     <group>
-      <mesh position={[0, 0.75, 0]} castShadow>
-        <boxGeometry args={[1.5, 0.55, 2.3]} />
+      <group ref={chassis}>
+      <RoundedBox args={[1.5, 0.55, 2.3]} radius={0.16} smoothness={3} position={[0, 0.75, 0]} castShadow>
         <meshStandardMaterial
           color={bodyColor}
           flatShading
@@ -135,16 +158,15 @@ function RoverModel({ spin, speed }: { spin: React.RefObject<number>; speed: Rea
           emissive={gold ? P.amber : '#000000'}
           emissiveIntensity={gold ? 0.2 : 0}
         />
-      </mesh>
+      </RoundedBox>
       <mesh ref={neck} position={[0, 0.95, -0.2]} scale={[1, 0.01, 1]}>
         <cylinderGeometry args={[0.16, 0.2, 0.96, 8]} />
         <meshStandardMaterial color={P.slate} />
       </mesh>
       <group ref={head} position={[0, 1.2, 0]}>
-        <mesh position={[0, 0, -0.2]} castShadow>
-          <boxGeometry args={[1.2, 0.5, 1.3]} />
-          <meshStandardMaterial color={P.white} flatShading />
-        </mesh>
+        <RoundedBox args={[1.2, 0.5, 1.3]} radius={0.14} smoothness={3} position={[0, 0, -0.2]} castShadow>
+          <meshStandardMaterial color={P.white} />
+        </RoundedBox>
         {/* screen face, front is +z */}
         <mesh position={[0, 0.02, 0.46]}>
           <boxGeometry args={[0.95, 0.36, 0.04]} />
@@ -186,6 +208,7 @@ function RoverModel({ spin, speed }: { spin: React.RefObject<number>; speed: Rea
           </mesh>
         </group>
       ))}
+      </group>
       <Wheel x={-0.82} z={0.75} spin={spin} />
       <Wheel x={0.82} z={0.75} spin={spin} />
       <Wheel x={-0.82} z={-0.75} spin={spin} />
@@ -194,10 +217,59 @@ function RoverModel({ spin, speed }: { spin: React.RefObject<number>; speed: Rea
   )
 }
 
+// Little dust puffs behind the rear wheels at speed
+const PUFFS = 18
+function Dust({ speed }: { speed: React.RefObject<number> }) {
+  const refs = useRef<(THREE.Mesh | null)[]>([])
+  const life = useRef(Array.from({ length: PUFFS }, () => ({ age: 99, x: 0, y: 0, z: 0 })))
+  const next = useRef(0)
+  const timer = useRef(0)
+  useFrame((_, rawDt) => {
+    const dt = Math.min(rawDt, 0.1)
+    const v = Math.abs(speed.current)
+    timer.current -= dt
+    if (v > 5 && timer.current <= 0) {
+      timer.current = 0.07
+      const { x, z, yaw } = roverPose
+      const fx = Math.sin(yaw)
+      const fz = Math.cos(yaw)
+      const side = next.current % 2 ? 0.7 : -0.7
+      const p = life.current[next.current]
+      p.age = 0
+      p.x = x - fx * 1.2 + Math.cos(yaw) * side
+      p.y = 0.25
+      p.z = z - fz * 1.2 - Math.sin(yaw) * side
+      next.current = (next.current + 1) % PUFFS
+    }
+    life.current.forEach((p, i) => {
+      const m = refs.current[i]
+      if (!m) return
+      p.age += dt
+      const k = p.age / 0.9
+      m.visible = k < 1
+      if (k >= 1) return
+      m.position.set(p.x, p.y + k * 0.6, p.z)
+      m.scale.setScalar(0.25 + k * 0.6)
+      ;(m.material as THREE.MeshLambertMaterial).opacity = 0.45 * (1 - k)
+    })
+  })
+  return (
+    <>
+      {Array.from({ length: PUFFS }, (_, i) => (
+        <mesh key={i} ref={(m) => { refs.current[i] = m }} visible={false}>
+          <icosahedronGeometry args={[1, 0]} />
+          <meshLambertMaterial color="#e9d8b4" transparent opacity={0} depthWrite={false} />
+        </mesh>
+      ))}
+    </>
+  )
+}
+
 export default function Rover() {
   useKeyboard()
   const body = useRef<RapierRigidBody>(null)
   const spin = useRef(0)
+  const steerRef = useRef(0)
   const speed = useRef(0)
   const camera = useThree((s) => s.camera)
   const narrow = useThree((s) => s.size.width < 640)
@@ -263,6 +335,7 @@ export default function Rover() {
       -1,
       1,
     )
+    steerRef.current = steer
 
     // Yaw from the body's rotation; the rover's front is +z
     const q = b.rotation()
@@ -351,6 +424,7 @@ export default function Rover() {
 
   const start = parkingSpot('home')
   return (
+    <>
     <RigidBody
       ref={body}
       name="rover"
@@ -363,7 +437,9 @@ export default function Rover() {
       ccd
     >
       <CuboidCollider args={[0.85, 0.5, 1.25]} position={[0, 0.5, 0]} mass={2} friction={0.2} />
-      <RoverModel spin={spin} speed={speed} />
+      <RoverModel spin={spin} speed={speed} steer={steerRef} />
     </RigidBody>
+    <Dust speed={speed} />
+    </>
   )
 }
