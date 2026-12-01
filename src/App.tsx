@@ -3,6 +3,7 @@ import ReadablePage from './components/page/ReadablePage'
 import { useView } from './hooks/useView'
 
 const WorldView = lazy(() => import('./world/WorldView'))
+const NotesView = lazy(() => import('./notes/NotesView'))
 
 function GraphLoading() {
   return (
@@ -23,11 +24,19 @@ export default function App() {
     document.documentElement.classList.toggle('graph-mode', view === 'graph')
   }, [view])
 
-  return view === 'graph' ? (
-    <Suspense fallback={<GraphLoading />}>
-      <WorldView />
-    </Suspense>
-  ) : (
-    <ReadablePage />
-  )
+  if (view === 'graph') {
+    return (
+      <Suspense fallback={<GraphLoading />}>
+        <WorldView />
+      </Suspense>
+    )
+  }
+  if (view === 'notes') {
+    return (
+      <Suspense fallback={null}>
+        <NotesView />
+      </Suspense>
+    )
+  }
+  return <ReadablePage />
 }
