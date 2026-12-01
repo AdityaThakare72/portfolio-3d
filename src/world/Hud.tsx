@@ -4,6 +4,7 @@ import NoteForm from '../components/page/NoteForm'
 import { useNotesEnabled } from '../hooks/notes'
 import { useView } from '../hooks/useView'
 import { BUG_COUNT, TOKEN_COUNT, useGame } from './game'
+import { syncAudio } from './sound'
 import GuideChat from './GuideChat'
 import { landmarkById, landmarks } from './landmarks'
 import { useWorld } from './store'
@@ -249,40 +250,69 @@ function Joystick() {
 }
 
 // Score pill: tokens, bugs fixed, ghosts caught, plus the sound toggle
+// Score pill: tokens, bugs fixed, ghosts caught, plus sound, music and
+// quality toggles
 function Score() {
   const tokens = useGame((s) => s.tokens.length)
   const bugs = useGame((s) => s.bugs.length)
   const ghosts = useGame((s) => s.ghosts)
   const sound = useGame((s) => s.sound)
-  const setSound = useGame((s) => s.setSound)
+  const music = useGame((s) => s.music)
+  const quality = useGame((s) => s.quality)
   // The counters only appear once someone has started playing, so they
   // aren't mistaken for stats about Aditya
   const playing = tokens + bugs + ghosts > 0
+  const toggle = 'cursor-pointer rounded-full px-2 py-0.5 hover:bg-slate-100'
   return (
-    <div className="pointer-events-auto flex items-center gap-1 rounded-full bg-white/90 py-1 pl-3 pr-1 text-xs font-semibold text-slate-700 shadow-md backdrop-blur sm:text-sm">
-      {playing ? (
+    <div className="pointer-events-auto flex items-center gap-0.5 rounded-full bg-white/90 py-1 pl-3 pr-1 text-xs font-semibold text-slate-700 shadow-md backdrop-blur sm:text-sm">
+      {playing && (
         <>
           <span title="Tokens collected">🪙 {tokens}/{TOKEN_COUNT}</span>
           <span className="text-slate-300">·</span>
           <span title="Bugs fixed">🐞 {bugs}/{BUG_COUNT}</span>
-        </>
-      ) : (
-        <span className="font-medium text-slate-500">Sound</span>
-      )}
-      {ghosts > 0 && (
-        <>
-          <span className="text-slate-300">·</span>
-          <span title="Hallucinations caught">👻 {ghosts}</span>
+          {ghosts > 0 && (
+            <>
+              <span className="text-slate-300">·</span>
+              <span title="Hallucinations caught">👻 {ghosts}</span>
+            </>
+          )}
+          <span className="mx-1 h-4 w-px bg-slate-200" />
         </>
       )}
       <button
         type="button"
-        onClick={() => setSound(!sound)}
+        onClick={() => {
+          useGame.getState().setMusic(!music)
+          syncAudio()
+        }}
+        aria-pressed={music}
+        aria-label={music ? 'Turn music off' : 'Turn music on'}
+        title={music ? 'Music on' : 'Music off'}
+        className={`${toggle} ${music ? '' : 'opacity-50'}`}
+      >
+        🎵
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          useGame.getState().setSound(!sound)
+          syncAudio()
+        }}
+        aria-pressed={sound}
         aria-label={sound ? 'Turn sound off' : 'Turn sound on'}
-        title={sound ? 'Sound on' : 'Sound off'}
-        className="ml-1 cursor-pointer rounded-full px-2 py-0.5 hover:bg-slate-100"
+        title={sound ? 'Sound on (wind, waves, effects)' : 'Sound off'}
+        className={toggle}
       >
         {sound ? '🔊' : '🔇'}
+      </button>
+      <button
+        type="button"
+        onClick={() => useGame.getState().setQuality(quality === 'high' ? 'low' : 'high')}
+        aria-label={quality === 'high' ? 'Switch to low quality' : 'Switch to high quality'}
+        title={quality === 'high' ? 'High quality (click for faster)' : 'Low quality (click for prettier)'}
+        className={`${toggle} text-[11px] font-bold text-slate-500 sm:text-xs`}
+      >
+        {quality === 'high' ? 'HQ' : 'LQ'}
       </button>
     </div>
   )
@@ -361,7 +391,7 @@ export default function Hud() {
           {touchScreen ? 'Drag the joystick to drive.' : 'Drive with W A S D or the arrow keys.'} Park next to a
           building to read about it, open <span className="font-semibold">Places</span> to jump straight there, or
           ask <span className="font-semibold">Tok</span>, the little robot, anything about Aditya. Gold coins and bugs along
-          the way are a small game.
+          the way are a small game. Tap 🎵 for calm music.
         </div>
       )}
 

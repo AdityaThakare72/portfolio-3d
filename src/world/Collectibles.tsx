@@ -59,7 +59,7 @@ function Tokens() {
       if (!game.tokens.includes(i) && near(x, z, 2.2)) {
         game.collectToken(i)
         if (useGame.getState().tokens.length === TOKEN_COUNT) sfx.done()
-        else sfx.token()
+        else sfx.token(useGame.getState().tokens.length)
       }
     })
   })

@@ -12,7 +12,7 @@ import Island from './Island'
 import Landmarks from './Landmarks'
 import { P, SKY } from './palette'
 import Rover from './Rover'
-import { stopSound } from './sound'
+import { stopSound, syncAudio } from './sound'
 import { useWorld } from './store'
 
 // A few stacks of crates near home base, just for bumping into
@@ -74,6 +74,19 @@ function NoWebGL() {
 export default function WorldView() {
   const [webgl] = useState(hasWebGL)
   const high = useGame((s) => s.quality === 'high')
+
+  // Saved sound/music preferences resume when the island opens; browsers
+  // may hold audio until the first click or key press, so retry then
+  useEffect(() => {
+    syncAudio()
+    const resume = () => syncAudio()
+    window.addEventListener('pointerdown', resume, { once: true })
+    window.addEventListener('keydown', resume, { once: true })
+    return () => {
+      window.removeEventListener('pointerdown', resume)
+      window.removeEventListener('keydown', resume)
+    }
+  }, [])
 
   // Start fresh each time the world is opened (Tok's chat is kept)
   useEffect(
