@@ -105,14 +105,11 @@ export default function WorldView() {
   return (
     <div className="fixed inset-0" style={{ background: SKY.horizon }}>
       <Canvas shadows={high} dpr={high ? [1, 1.5] : [1, 1]} camera={{ fov: 55, near: 0.5, far: 400, position: [0, 8, 0] }}>
-        {/* Weak device struggling? Drop to low quality once, and say so */}
+        {/* On "Auto", quietly drop to low quality if the device struggles */}
         <PerformanceMonitor
           onDecline={() => {
             const g = useGame.getState()
-            if (g.quality === 'high') {
-              g.setQuality('low')
-              g.showToast('Switched to low quality for smoother driving. You can change it in the top bar.', 5000)
-            }
+            if (!g.qualityChosen && g.quality === 'high') g.setQuality('low')
           }}
         />
         <Atmosphere />

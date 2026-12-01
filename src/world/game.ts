@@ -16,6 +16,17 @@ interface Saved {
   music: boolean
   // 'low' turns off shadows and lowers the resolution for weaker devices
   quality: 'high' | 'low'
+  // false = "Auto": the island picks and may drop to low on its own
+  qualityChosen: boolean
+}
+
+// Phones and small screens start on low quality unless the visitor chooses
+const weakDevice = () => {
+  try {
+    return window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 640
+  } catch {
+    return false
+  }
 }
 
 function load(): Saved {
@@ -29,13 +40,22 @@ function load(): Saved {
         ghosts: typeof s.ghosts === 'number' ? s.ghosts : 0,
         sound: s.sound === true,
         music: s.music === true,
-        quality: s.quality === 'low' ? 'low' : 'high',
+        qualityChosen: s.qualityChosen === true,
+        quality: s.qualityChosen === true ? (s.quality === 'low' ? 'low' : 'high') : weakDevice() ? 'low' : 'high',
       }
     }
   } catch {
     // private mode or blocked storage: start fresh
   }
-  return { tokens: [], bugs: [], ghosts: 0, sound: false, music: false, quality: 'high' }
+  return {
+    tokens: [],
+    bugs: [],
+    ghosts: 0,
+    sound: false,
+    music: false,
+    quality: weakDevice() ? 'low' : 'high',
+    qualityChosen: false,
+  }
 }
 
 function save(s: Saved) {
@@ -61,7 +81,10 @@ const prefersReducedMotion = () => {
 interface GameState extends Saved {
   reducedMotion: boolean
   setMusic: (on: boolean) => void
+  // Automatic change (slow device); keeps the label on "Auto"
   setQuality: (q: 'high' | 'low') => void
+  // The visitor's own pick from the top bar
+  chooseQuality: (mode: 'auto' | 'high' | 'low') => void
   toast: { text: string; id: number } | null
   collectToken: (i: number) => void
   fixBug: (i: number) => void
@@ -76,8 +99,8 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined
 
 export const useGame = create<GameState>((set, get) => {
   const persist = () => {
-    const { tokens, bugs, ghosts, sound, music, quality } = get()
-    save({ tokens, bugs, ghosts, sound, music, quality })
+    const { tokens, bugs, ghosts, sound, music, quality, qualityChosen } = get()
+    save({ tokens, bugs, ghosts, sound, music, quality, qualityChosen })
   }
   return {
     ...load(),
@@ -128,6 +151,11 @@ export const useGame = create<GameState>((set, get) => {
     },
     setQuality: (quality) => {
       set({ quality })
+      persist()
+    },
+    chooseQuality: (mode) => {
+      if (mode === 'auto') set({ qualityChosen: false, quality: weakDevice() ? 'low' : 'high' })
+      else set({ qualityChosen: true, quality: mode })
       persist()
     },
     reset: () => {
