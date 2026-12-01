@@ -2,14 +2,15 @@ import { lazy, Suspense, useEffect } from 'react'
 import ReadablePage from './components/page/ReadablePage'
 import { useView } from './hooks/useView'
 
-const GraphView = lazy(() => import('./GraphView'))
+const WorldView = lazy(() => import('./world/WorldView'))
 
 function GraphLoading() {
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-[#030712]">
-      <div className="bg-gradient-to-r from-sky-400 to-violet-400 bg-clip-text text-2xl font-extrabold text-transparent">
+    <div className="fixed inset-0 flex flex-col items-center justify-center gap-2 bg-[#bfe3f5]">
+      <div className="bg-gradient-to-r from-sky-600 to-violet-600 bg-clip-text text-2xl font-extrabold text-transparent">
         AT.
       </div>
+      <p className="text-sm text-slate-600">Loading the island…</p>
     </div>
   )
 }
@@ -24,7 +25,7 @@ export default function App() {
 
   return view === 'graph' ? (
     <Suspense fallback={<GraphLoading />}>
-      <GraphView />
+      <WorldView />
     </Suspense>
   ) : (
     <ReadablePage />
