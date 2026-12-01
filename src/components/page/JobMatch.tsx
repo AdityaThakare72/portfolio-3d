@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { pageAnchor, type Node } from '../../data/portfolio'
 import { aiMatchEnabled, fetchAiMatch, type AiMatch, type Status } from '../../hooks/aiMatch'
 import { matchJob } from '../../hooks/jobMatch'
-import { useGraphStore } from '../../hooks/useGraphStore'
-import { useView } from '../../hooks/useView'
+import { highlightInWorld } from '../../hooks/navigation'
 import { body, card, muted, primaryButton, secondaryButton, strong, textLink } from './ui'
 
 const MIN_AI_CHARS = 150
@@ -166,12 +165,7 @@ export default function JobMatch() {
         ? [...result.skills, ...result.evidence.map((e) => e.project)].map((n) => n.id)
         : []
     if (ids.length === 0) return
-    useGraphStore.getState().setFilter({
-      kind: 'ids',
-      label: ai ? 'AI job match' : 'Job description match',
-      ids: [...new Set(ids)],
-    })
-    useView.getState().setView('graph')
+    highlightInWorld(ids)
   }
 
   return (
@@ -269,7 +263,7 @@ export default function JobMatch() {
               )}
               <div className="mt-5 flex flex-wrap items-center gap-3">
                 <button type="button" onClick={showInGraph} className={`cursor-pointer ${secondaryButton}`}>
-                  Highlight these in the 3D graph →
+                  Light these up on the 3D island →
                 </button>
                 <button
                   type="button"
