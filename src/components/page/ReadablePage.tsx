@@ -13,7 +13,9 @@ import {
 } from '../../data/portfolio'
 import { useTheme } from '../../hooks/useTheme'
 import { useView } from '../../hooks/useView'
+import { useNotesEnabled } from '../../hooks/notes'
 import JobMatch from './JobMatch'
+import NoteForm from './NoteForm'
 import { ProjectCard, ProjectRow } from './ProjectCard'
 import {
   Section,
@@ -288,6 +290,20 @@ function ExperienceCard({ item }: { item: Node }) {
   )
 }
 
+function LeaveANote() {
+  const enabled = useNotesEnabled()
+  if (!enabled) return null
+  return (
+    <div className={`${card} mx-auto mt-8 max-w-xl text-left`}>
+      <h3 className={`font-semibold ${strong}`}>Leave a note</h3>
+      <p className={`mt-1 text-sm ${muted}`}>Feedback on the site, a question about a project, or a quick hello.</p>
+      <div className="mt-4">
+        <NoteForm from="page" />
+      </div>
+    </div>
+  )
+}
+
 export default function ReadablePage() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#030712] dark:text-slate-100">
@@ -441,6 +457,7 @@ export default function ReadablePage() {
               LinkedIn
             </a>
           </div>
+          <LeaveANote />
         </section>
       </main>
       <footer className={`border-t border-slate-200 py-6 text-center text-xs dark:border-white/[0.06] ${muted}`}>
