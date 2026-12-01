@@ -15,6 +15,7 @@ export default function Guide() {
   const [hover, setHover] = useState(false)
   const chatOpen = useWorld((s) => s.chatOpen)
   const talked = useWorld((s) => s.chat.length > 0)
+  const noteOpen = useWorld((s) => s.noteOpen)
   const setChatOpen = useWorld((s) => s.setChatOpen)
   const placed = useRef(false)
   const narrow = useThree((s) => s.size.width < 640)
@@ -89,7 +90,7 @@ export default function Guide() {
         <boxGeometry args={[1.1, 0.03, 0.12]} />
         <meshStandardMaterial color={P.violet} />
       </mesh>
-      {!talked && !chatOpen && (
+      {!talked && !chatOpen && !noteOpen && (
         <Html position={[0, 1.25, 0]} center distanceFactor={14} zIndexRange={[11, 0]}>
           <button
             type="button"

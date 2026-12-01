@@ -473,6 +473,35 @@ of visitors can't run up costs.
 
 ---
 
+## 10e. Visitor analytics and private notes
+
+**Analytics:** Vercel Web Analytics, added as two `<script>` lines at the
+end of `<head>` in `index.html` (page views only, no cookies). The script
+only exists on Vercel, so it does nothing locally. Turned on in the Vercel
+dashboard (EDITING_GUIDE.md, "Visitor stats and private notes"). Counting
+specific actions (e.g. resume downloads) needs Vercel's paid plan.
+
+**Notes:**
+
+| File | What it does |
+|---|---|
+| `api/notes.ts` | Saves notes (POST); lists and deletes them for the owner (GET/DELETE with the `x-notes-key` header). Stored in Upstash Redis through its REST API. |
+| `src/components/page/NoteForm.tsx` | The form, used on the page and on the island. |
+| `src/hooks/notes.ts` | Asks the server once whether notes are set up; the form stays hidden until they are. |
+| `src/notes/NotesView.tsx` | The private page at `#notes` (loaded only when opened). |
+
+Settings (Vercel environment variables): the Upstash connection
+(`KV_REST_API_URL` / `KV_REST_API_TOKEN`, or the `UPSTASH_REDIS_REST_*`
+names; the Marketplace integration adds them) and `NOTES_ADMIN_KEY`, your
+password for the notes page.
+
+Limits: messages 5–1000 characters, name up to 80, email up to 120; 3
+notes a minute and 10 a day per visitor; a hidden field catches bots; the
+newest 1,000 notes are kept. Wrong passwords on the notes page are
+rate-limited too.
+
+---
+
 ## 11. Updating the OG image (social share card)
 
 After meaningful content changes, retake the screenshot so link

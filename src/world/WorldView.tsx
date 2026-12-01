@@ -76,6 +76,7 @@ export default function WorldView() {
     () => () => {
       useWorld.getState().setNearby(null)
       useWorld.getState().setChatOpen(false)
+      useWorld.getState().setNoteOpen(false)
       stopSound()
     },
     [],

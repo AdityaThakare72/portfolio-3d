@@ -1,16 +1,19 @@
 import { create } from 'zustand'
 
-// Two top-level views: the readable page (default) and the 3D graph.
-// The graph lives at #explore so it can be linked to and the browser's
-// back button returns to the page.
-export type View = 'page' | 'graph'
+// Top-level views: the readable page (default), the 3D island at #explore
+// (so it can be linked to and the back button returns to the page), and
+// the owner's private notes page at #notes (not linked anywhere).
+export type View = 'page' | 'graph' | 'notes'
 
 const GRAPH_HASH = '#explore'
+const NOTES_HASH = '#notes'
 
-const fromHash = (): View =>
-  typeof window !== 'undefined' && window.location.hash === GRAPH_HASH
-    ? 'graph'
-    : 'page'
+const fromHash = (): View => {
+  if (typeof window === 'undefined') return 'page'
+  if (window.location.hash === GRAPH_HASH) return 'graph'
+  if (window.location.hash === NOTES_HASH) return 'notes'
+  return 'page'
+}
 
 interface ViewState {
   view: View
@@ -21,7 +24,8 @@ interface ViewState {
 export const useView = create<ViewState>((set) => ({
   view: fromHash(),
   setView: (view, section) => {
-    const hash = view === 'graph' ? GRAPH_HASH : section ? `#${section}` : ''
+    const hash =
+      view === 'graph' ? GRAPH_HASH : view === 'notes' ? NOTES_HASH : section ? `#${section}` : ''
     if (window.location.hash !== hash) {
       history.pushState(null, '', hash || window.location.pathname)
     }

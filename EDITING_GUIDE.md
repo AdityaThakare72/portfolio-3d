@@ -234,6 +234,55 @@ answers its suggested questions.
 
 ---
 
+## Visitor stats and private notes
+
+### See how many people visit (one-time setup)
+
+1. Open https://vercel.com → your project **portfolio-3d** → the
+   **Analytics** tab.
+2. Click **Enable** (Web Analytics). The free plan is enough.
+3. That's it. From the next visit on, the Analytics tab shows visitors,
+   page views, which sites they came from (LinkedIn, Google…), countries
+   and devices.
+
+Good to know:
+- Only you see these numbers; nothing is shown on the site.
+- No cookies are used, so no cookie banner is needed.
+- Visitors with ad blockers may not be counted.
+- The free plan counts up to 50,000 page views a month. If that's ever
+  reached, counting pauses until the next month (you're never charged).
+
+### Read the notes visitors leave (one-time setup)
+
+The "Leave a note" form (on the page under **Get in touch**, and on the
+3D island in the Home base card) stays hidden until this is set up.
+
+1. **Add the notes database:** Vercel → **portfolio-3d** → the
+   **Storage** tab → **Create Database** (or **Browse Marketplace**) →
+   choose **Upstash** → **Upstash for Redis** → pick the **Free** plan
+   and a region close to you (e.g. Mumbai or Singapore) → **Create**.
+   When it asks which project to connect, choose **portfolio-3d** and tick
+   **Production** and **Preview**. Vercel adds the connection settings by
+   itself. (Button names can differ slightly; look for Upstash Redis.)
+2. **Choose your private password:** **Settings → Environment Variables →
+   Add**:
+   - Key: `NOTES_ADMIN_KEY`
+   - Value: a long password only you know (at least 12 characters, e.g.
+     four random words). Save it in your password manager.
+   - Tick **Production** and **Preview**, then **Save**.
+3. **Redeploy:** **Deployments** → the latest one → **⋯ → Redeploy**.
+4. **Read your notes:** open https://adityathakare.vercel.app/#notes and
+   type the password. Bookmark that page; it isn't linked anywhere on the
+   site. **Lock** forgets the password in that tab; **Delete** removes a
+   note for good.
+
+Notes show the date, the visitor's country, whether it came from the page
+or the island, and their name and email if they gave them. The newest
+1,000 are kept. The form has spam protection, so you shouldn't see junk;
+if you ever do, delete it there.
+
+---
+
 ## If something goes wrong
 
 - **The preview shows a red ✗ / "Error":** don't merge. The change
