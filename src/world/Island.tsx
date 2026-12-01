@@ -2,6 +2,11 @@ import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier
 import { useMemo } from 'react'
 import { ISLAND_RADIUS, landmarks } from './landmarks'
 import { P } from './palette'
+import { swayingLeaves } from './wind'
+
+// Shared by every tree, so the whole forest sways in one breeze
+const leafMaterial = swayingLeaves(P.leaf)
+const leafDarkMaterial = swayingLeaves(P.leafDark)
 
 // Deterministic random so the island looks the same on every visit
 function seeded(seed: number) {
@@ -19,13 +24,11 @@ function Tree({ position, scale = 1 }: { position: [number, number, number]; sca
         <cylinderGeometry args={[0.18 * scale, 0.26 * scale, 1.4 * scale, 6]} />
         <meshStandardMaterial color={P.trunk} flatShading />
       </mesh>
-      <mesh position={[0, 2.1 * scale, 0]} castShadow>
+      <mesh position={[0, 2.1 * scale, 0]} castShadow material={leafMaterial}>
         <coneGeometry args={[1.1 * scale, 2.2 * scale, 7]} />
-        <meshStandardMaterial color={P.leaf} flatShading />
       </mesh>
-      <mesh position={[0, 3.0 * scale, 0]} castShadow>
+      <mesh position={[0, 3.0 * scale, 0]} castShadow material={leafDarkMaterial}>
         <coneGeometry args={[0.75 * scale, 1.6 * scale, 7]} />
-        <meshStandardMaterial color={P.leafDark} flatShading />
       </mesh>
     </RigidBody>
   )
