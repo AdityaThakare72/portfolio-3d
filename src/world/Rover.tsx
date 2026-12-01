@@ -1,0 +1,232 @@
+import { useFrame, useThree } from '@react-three/fiber'
+import { CuboidCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier'
+import { useEffect, useRef } from 'react'
+import * as THREE from 'three'
+import { landmarkById, landmarks } from './landmarks'
+import { P } from './palette'
+import { useWorld } from './store'
+
+const MAX_FORWARD = 15
+const MAX_REVERSE = 7
+const TURN_RATE = 2.2
+
+// Keys currently held, read every frame
+const held = new Set<string>()
+const KEYMAP: Record<string, string> = {
+  KeyW: 'up', ArrowUp: 'up',
+  KeyS: 'down', ArrowDown: 'down',
+  KeyA: 'left', ArrowLeft: 'left',
+  KeyD: 'right', ArrowRight: 'right',
+}
+
+function useKeyboard() {
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      const k = KEYMAP[e.code]
+      if (!k) return
+      // Don't hijack typing in inputs (e.g. a future chat box)
+      if ((e.target as HTMLElement)?.closest('input, textarea')) return
+      held.add(k)
+      e.preventDefault()
+    }
+    const up = (e: KeyboardEvent) => {
+      const k = KEYMAP[e.code]
+      if (k) held.delete(k)
+    }
+    const clear = () => held.clear()
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    window.addEventListener('blur', clear)
+    return () => {
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+      window.removeEventListener('blur', clear)
+      held.clear()
+    }
+  }, [])
+}
+
+// Where the rover parks when jumping to a landmark: on its path, just
+// outside the building, facing it
+function parkingSpot(id: string) {
+  const l = landmarkById.get(id) ?? landmarks[0]
+  const [lx, lz] = l.position
+  if (id === 'home') return { x: 0, z: 11, yaw: 0 }
+  const d = Math.hypot(lx, lz)
+  const back = l.zone - 2.5
+  const x = lx - (lx / d) * back
+  const z = lz - (lz / d) * back
+  return { x, z, yaw: Math.atan2(lx - x, lz - z) }
+}
+
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
+const tmp = new THREE.Vector3()
+const lookTarget = new THREE.Vector3()
+
+function Wheel({ x, z, spin }: { x: number; z: number; spin: React.RefObject<number> }) {
+  const ref = useRef<THREE.Mesh>(null)
+  useFrame(() => {
+    if (ref.current) ref.current.rotation.x = spin.current
+  })
+  return (
+    <group position={[x, 0.42, z]}>
+      <mesh ref={ref} rotation={[0, 0, Math.PI / 2]} castShadow>
+        <cylinderGeometry args={[0.42, 0.42, 0.34, 10]} />
+        <meshStandardMaterial color={P.dark} flatShading />
+      </mesh>
+    </group>
+  )
+}
+
+// An original little rover: chunky body, screen face, antenna light
+function RoverModel({ spin }: { spin: React.RefObject<number> }) {
+  const light = useRef<THREE.MeshStandardMaterial>(null)
+  useFrame(({ clock }) => {
+    if (light.current) light.current.emissiveIntensity = 1 + Math.sin(clock.elapsedTime * 4) * 0.8
+  })
+  return (
+    <group>
+      <mesh position={[0, 0.75, 0]} castShadow>
+        <boxGeometry args={[1.5, 0.55, 2.3]} />
+        <meshStandardMaterial color={P.accent} flatShading />
+      </mesh>
+      <mesh position={[0, 1.2, -0.2]} castShadow>
+        <boxGeometry args={[1.2, 0.5, 1.3]} />
+        <meshStandardMaterial color={P.white} flatShading />
+      </mesh>
+      {/* screen face, front is +z */}
+      <mesh position={[0, 1.22, 0.46]}>
+        <boxGeometry args={[0.95, 0.36, 0.04]} />
+        <meshStandardMaterial color={P.dark} />
+      </mesh>
+      {[-0.22, 0.22].map((x) => (
+        <mesh key={x} position={[x, 1.24, 0.49]}>
+          <boxGeometry args={[0.14, 0.14, 0.02]} />
+          <meshStandardMaterial color={P.accent} emissive={P.accent} emissiveIntensity={1.5} />
+        </mesh>
+      ))}
+      {/* antenna */}
+      <mesh position={[0.45, 1.75, -0.6]}>
+        <cylinderGeometry args={[0.03, 0.03, 0.7, 5]} />
+        <meshStandardMaterial color={P.slate} />
+      </mesh>
+      <mesh position={[0.45, 2.12, -0.6]}>
+        <sphereGeometry args={[0.09, 8, 8]} />
+        <meshStandardMaterial ref={light} color={P.violet} emissive={P.violet} />
+      </mesh>
+      <Wheel x={-0.82} z={0.75} spin={spin} />
+      <Wheel x={0.82} z={0.75} spin={spin} />
+      <Wheel x={-0.82} z={-0.75} spin={spin} />
+      <Wheel x={0.82} z={-0.75} spin={spin} />
+    </group>
+  )
+}
+
+export default function Rover() {
+  useKeyboard()
+  const body = useRef<RapierRigidBody>(null)
+  const spin = useRef(0)
+  const speed = useRef(0)
+  const camera = useThree((s) => s.camera)
+  const narrow = useThree((s) => s.size.width < 640)
+
+  useFrame((_, rawDt) => {
+    const b = body.current
+    if (!b) return
+    const dt = Math.min(rawDt, 0.1)
+    const world = useWorld.getState()
+
+    // Jump to a landmark (from the Places list or a "See it in 3D" button)
+    if (world.teleportTo) {
+      const s = parkingSpot(world.teleportTo)
+      b.setTranslation({ x: s.x, y: 1, z: s.z }, true)
+      b.setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), s.yaw), true)
+      b.setLinvel({ x: 0, y: 0, z: 0 }, true)
+      b.setAngvel({ x: 0, y: 0, z: 0 }, true)
+      speed.current = 0
+      world.clearTeleport()
+      // Snap the camera so it doesn't swoop across the island
+      camera.position.set(s.x - Math.sin(s.yaw) * 10, 6, s.z - Math.cos(s.yaw) * 10)
+    }
+
+    const t = b.translation()
+    if (t.y < -5) {
+      world.teleport('home')
+      return
+    }
+
+    // Input: keyboard + touch joystick
+    const throttle = clamp(
+      (held.has('up') ? 1 : 0) - (held.has('down') ? 1 : 0) + world.touch.throttle,
+      -1,
+      1,
+    )
+    const steer = clamp(
+      (held.has('left') ? 1 : 0) - (held.has('right') ? 1 : 0) + world.touch.steer,
+      -1,
+      1,
+    )
+
+    // Yaw from the body's rotation; the rover's front is +z
+    const q = b.rotation()
+    const yaw = Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.x * q.x))
+    const fx = Math.sin(yaw)
+    const fz = Math.cos(yaw)
+
+    // Arcade driving: ease towards the target speed, kill most sideways slide
+    const v = b.linvel()
+    const forwardSpeed = v.x * fx + v.z * fz
+    const target = throttle >= 0 ? throttle * MAX_FORWARD : throttle * MAX_REVERSE
+    const rate = throttle !== 0 ? 2.2 : 3.5
+    const newSpeed = forwardSpeed + (target - forwardSpeed) * (1 - Math.exp(-dt * rate))
+    const latX = v.x - forwardSpeed * fx
+    const latZ = v.z - forwardSpeed * fz
+    const grip = Math.exp(-dt * 8)
+    b.setLinvel({ x: fx * newSpeed + latX * grip, y: v.y, z: fz * newSpeed + latZ * grip }, true)
+
+    // Steering scales with speed (no spinning on the spot), reverses in reverse
+    const steerScale = clamp(newSpeed / 5, -1, 1)
+    b.setAngvel({ x: 0, y: steer * TURN_RATE * steerScale, z: 0 }, true)
+
+    speed.current = newSpeed
+    spin.current += (newSpeed * dt) / 0.42
+
+    // Which landmark are we parked near?
+    let near: string | null = null
+    let best = Infinity
+    for (const l of landmarks) {
+      const d = Math.hypot(t.x - l.position[0], t.z - l.position[1])
+      if (d < l.zone && d < best) {
+        best = d
+        near = l.id
+      }
+    }
+    if (near !== world.nearby) world.setNearby(near)
+
+    // Follow camera: behind and above, pulled back further on phones
+    const dist = narrow ? 13 : 10
+    const height = narrow ? 7.5 : 5.5
+    tmp.set(t.x - fx * dist, t.y + height, t.z - fz * dist)
+    camera.position.lerp(tmp, 1 - Math.exp(-dt * 3.5))
+    lookTarget.set(t.x + fx * 2, t.y + 1.2, t.z + fz * 2)
+    camera.lookAt(lookTarget)
+  })
+
+  const start = parkingSpot('home')
+  return (
+    <RigidBody
+      ref={body}
+      name="rover"
+      colliders={false}
+      position={[start.x, 1, start.z]}
+      rotation={[0, start.yaw, 0]}
+      enabledRotations={[false, true, false]}
+      linearDamping={0.2}
+      angularDamping={2}
+      ccd
+    >
+      <CuboidCollider args={[0.85, 0.5, 1.25]} position={[0, 0.5, 0]} mass={2} friction={0.2} />
+      <RoverModel spin={spin} />
+    </RigidBody>
+  )
+}
