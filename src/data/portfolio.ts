@@ -154,7 +154,7 @@ const projectDefs: ProjectDef[] = [
       decision:
         'Put every model behind one DecisionModel interface with the same metrics and p50/p95 latency, and fine-tuned Laya on the task instead of relying on zero-shot.',
       outcome:
-        'On a synthetic benchmark, fine-tuned Laya beat the Gemini router by 25 points on exact match (0.76 vs 0.51), ~21x faster and ~80x cheaper; XGBoost matched it (0.736 vs 0.720) at ~300x smaller.',
+        'On a synthetic benchmark, fine-tuned Laya beat the Gemini router by 25 points on exact match (0.76 vs 0.51), 16–21x faster and ~80x cheaper; XGBoost matched it (0.736 vs 0.720) at ~300x smaller. After an open-source review, a field-level hybrid with thresholds frozen on a held-out split showed that escalating unsure tickets to Gemini never helped (it fixed 5 answers and broke 30).',
     },
     tags: ['Hugging Face', 'LangGraph', 'BERT', 'XGBoost', 'Gemini API', 'Python'],
   },
@@ -182,7 +182,7 @@ const projectDefs: ProjectDef[] = [
     label: 'Industrial Equipment Maintenance',
     shortLabel: 'Equipment Maintenance',
     description:
-      'XGBoost predictive maintenance classifier, 98.3% accuracy and 91.2% F1 on imbalanced sensor data (scale_pos_weight). DVC pipeline, MLflow tracking, FastAPI inference API in Docker on Render, Streamlit dashboard, GitHub Actions CI (ruff + pytest).',
+      'XGBoost predictive maintenance classifier, 98.4% accuracy and 91.6% F1 on imbalanced sensor data (scale_pos_weight). DVC pipeline, MLflow tracking, FastAPI inference API in Docker on Render, Streamlit dashboard, GitHub Actions CI (ruff + pytest).',
     links: {
       live: 'https://industrial-equipment-maintenance.streamlit.app/',
       source: 'https://github.com/AdityaThakare72/Industrial_Equipment_Maintenance',
@@ -193,7 +193,7 @@ const projectDefs: ProjectDef[] = [
     story: {
       problem: 'Unplanned manufacturing downtime is expensive.',
       decision: 'XGBoost over neural alternatives for tabular sensor data in a low-data regime.',
-      outcome: '98.3% accuracy and 91.2% F1 on imbalanced sensor data, with scale_pos_weight tuning.',
+      outcome: '98.4% accuracy and 91.6% F1 on imbalanced sensor data, with scale_pos_weight tuning.',
     },
   },
   {
@@ -389,6 +389,16 @@ const blogDefs = [
       live: 'https://medium.com/@adityathakare72/graph-rag-vs-vector-rag-why-your-ai-needs-a-brain-not-just-a-library-ca0e896c2907',
     },
     tags: ['GraphRAG', 'RAG'],
+  },
+  {
+    id: 'blog-typed-decisions',
+    label: 'Tiny Decision Model vs Gemini',
+    description:
+      'The story behind the Typed Decision Models benchmark: fine-tuned Laya vs XGBoost, BERT and a Gemini router in LangGraph, a latency bug that faked 6-second calls, and how an open-source review reshaped the analysis.',
+    links: {
+      live: 'https://medium.com/@adityathakare72/i-pitted-a-tiny-decision-model-against-gemini-as-my-ai-agents-receptionist-6c04d82230f3',
+    },
+    tags: ['Agentic AI', 'LangGraph', 'Benchmarking'],
   },
 ]
 
@@ -624,6 +634,8 @@ const projectCategoryEdges: Edge[] = [
 
 const blogSkillEdges: Edge[] = [
   { source: 'blog-graph-rag', target: 'rag' },
+  { source: 'blog-typed-decisions', target: 'agentic-ai' },
+  { source: 'blog-typed-decisions', target: 'langgraph' },
 ]
 
 const certSkillEdges: Edge[] = [
