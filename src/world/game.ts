@@ -1,0 +1,105 @@
+import { create } from 'zustand'
+
+// The small game on the island: tokens to collect, bugs to fix, a
+// hallucination ghost to catch. Progress is kept in this browser only
+// (localStorage), as a convenience; everything works without it.
+
+const KEY = 'island-progress-v1'
+
+interface Saved {
+  tokens: number[]
+  bugs: number[]
+  ghosts: number
+  sound: boolean
+}
+
+function load(): Saved {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (raw) {
+      const s = JSON.parse(raw) as Partial<Saved>
+      return {
+        tokens: Array.isArray(s.tokens) ? s.tokens.filter((n) => typeof n === 'number') : [],
+        bugs: Array.isArray(s.bugs) ? s.bugs.filter((n) => typeof n === 'number') : [],
+        ghosts: typeof s.ghosts === 'number' ? s.ghosts : 0,
+        sound: s.sound === true,
+      }
+    }
+  } catch {
+    // private mode or blocked storage: start fresh
+  }
+  return { tokens: [], bugs: [], ghosts: 0, sound: false }
+}
+
+function save(s: Saved) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(s))
+  } catch {
+    // ignore
+  }
+}
+
+export const TOKEN_COUNT = 24
+export const BUG_COUNT = 6
+
+interface GameState extends Saved {
+  toast: { text: string; id: number } | null
+  collectToken: (i: number) => void
+  fixBug: (i: number) => void
+  catchGhost: () => void
+  setSound: (on: boolean) => void
+  showToast: (text: string) => void
+  reset: () => void
+}
+
+let toastId = 0
+let toastTimer: ReturnType<typeof setTimeout> | undefined
+
+export const useGame = create<GameState>((set, get) => {
+  const persist = () => {
+    const { tokens, bugs, ghosts, sound } = get()
+    save({ tokens, bugs, ghosts, sound })
+  }
+  return {
+    ...load(),
+    toast: null,
+    showToast: (text) => {
+      clearTimeout(toastTimer)
+      set({ toast: { text, id: ++toastId } })
+      toastTimer = setTimeout(() => set({ toast: null }), 3200)
+    },
+    collectToken: (i) => {
+      if (get().tokens.includes(i)) return
+      const tokens = [...get().tokens, i]
+      set({ tokens })
+      persist()
+      if (tokens.length === TOKEN_COUNT) {
+        get().showToast('All tokens collected: context window full! Your rover is now gold. 🏆')
+      } else if (tokens.length === 1) {
+        get().showToast(`Token collected! ${TOKEN_COUNT - 1} more hidden around the island.`)
+      }
+    },
+    fixBug: (i) => {
+      if (get().bugs.includes(i)) return
+      const bugs = [...get().bugs, i]
+      set({ bugs })
+      persist()
+      get().showToast(
+        bugs.length === BUG_COUNT ? 'All bugs fixed. Ship it! 🚀' : `Bug fixed! ${BUG_COUNT - bugs.length} left.`,
+      )
+    },
+    catchGhost: () => {
+      set({ ghosts: get().ghosts + 1 })
+      persist()
+      get().showToast('Hallucination caught: no source, no claim. 👻')
+    },
+    setSound: (sound) => {
+      set({ sound })
+      persist()
+    },
+    reset: () => {
+      set({ tokens: [], bugs: [], ghosts: 0 })
+      persist()
+    },
+  }
+})
