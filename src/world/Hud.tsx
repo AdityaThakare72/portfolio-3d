@@ -259,6 +259,7 @@ function Score() {
   const sound = useGame((s) => s.sound)
   const music = useGame((s) => s.music)
   const quality = useGame((s) => s.quality)
+  const chosen = useGame((s) => s.qualityChosen)
   // The counters only appear once someone has started playing, so they
   // aren't mistaken for stats about Aditya
   const playing = tokens + bugs + ghosts > 0
@@ -307,12 +308,19 @@ function Score() {
       </button>
       <button
         type="button"
-        onClick={() => useGame.getState().setQuality(quality === 'high' ? 'low' : 'high')}
-        aria-label={quality === 'high' ? 'Switch to low quality' : 'Switch to high quality'}
-        title={quality === 'high' ? 'High quality (click for faster)' : 'Low quality (click for prettier)'}
+        // Auto → High → Low → Auto
+        onClick={() => useGame.getState().chooseQuality(!chosen ? 'high' : quality === 'high' ? 'low' : 'auto')}
+        aria-label={`Graphics quality: ${chosen ? (quality === 'high' ? 'high' : 'low') : 'automatic'}. Click to change.`}
+        title={
+          chosen
+            ? quality === 'high'
+              ? 'High quality (click for low)'
+              : 'Low quality (click for automatic)'
+            : `Automatic quality, currently ${quality} (click for high)`
+        }
         className={`${toggle} text-[11px] font-bold text-slate-500 sm:text-xs`}
       >
-        {quality === 'high' ? 'HQ' : 'LQ'}
+        {chosen ? (quality === 'high' ? 'HQ' : 'LQ') : 'Auto'}
       </button>
     </div>
   )
