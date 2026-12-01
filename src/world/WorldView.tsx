@@ -10,6 +10,7 @@ import Guide from './Guide'
 import Hud from './Hud'
 import Island from './Island'
 import Landmarks from './Landmarks'
+import Life from './Life'
 import { P, SKY } from './palette'
 import Rover from './Rover'
 import { stopSound, syncAudio } from './sound'
@@ -124,6 +125,7 @@ export default function WorldView() {
           </Physics>
           <Guide />
           <Collectibles />
+          <Life />
         </Suspense>
       </Canvas>
       {/* Soft vignette: draws the eye to the middle, costs nothing */}
