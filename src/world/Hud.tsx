@@ -295,7 +295,7 @@ function Toast() {
     <div
       key={toast.id}
       role="status"
-      className="absolute bottom-48 left-1/2 w-max max-w-[92vw] -translate-x-1/2 rounded-2xl bg-slate-900/85 px-4 py-2 text-center text-sm font-semibold text-white shadow-lg sm:bottom-auto sm:top-20"
+      className="absolute bottom-48 left-1/2 z-20 w-max max-w-[min(92vw,560px)] -translate-x-1/2 rounded-2xl bg-slate-900/85 px-4 py-2 text-center text-sm font-semibold text-white shadow-lg sm:bottom-40"
     >
       {toast.text}
     </div>
