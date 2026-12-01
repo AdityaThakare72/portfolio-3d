@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { landmarkById, landmarks } from './landmarks'
 import { P } from './palette'
-import { useWorld } from './store'
+import { roverPose, useWorld } from './store'
 
 const MAX_FORWARD = 15
 const MAX_REVERSE = 7
@@ -172,6 +172,9 @@ export default function Rover() {
     const yaw = Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.x * q.x))
     const fx = Math.sin(yaw)
     const fz = Math.cos(yaw)
+    roverPose.x = t.x
+    roverPose.z = t.z
+    roverPose.yaw = yaw
 
     // Arcade driving: ease towards the target speed, kill most sideways slide
     const v = b.linvel()

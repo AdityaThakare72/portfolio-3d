@@ -2,6 +2,7 @@ import { Canvas } from '@react-three/fiber'
 import { Physics, RigidBody } from '@react-three/rapier'
 import { Suspense, useEffect, useState } from 'react'
 import { useView } from '../hooks/useView'
+import Guide from './Guide'
 import Hud from './Hud'
 import Island from './Island'
 import Landmarks from './Landmarks'
@@ -68,8 +69,14 @@ function NoWebGL() {
 export default function WorldView() {
   const [webgl] = useState(hasWebGL)
 
-  // Start fresh each time the world is opened
-  useEffect(() => () => useWorld.getState().setNearby(null), [])
+  // Start fresh each time the world is opened (Tok's chat is kept)
+  useEffect(
+    () => () => {
+      useWorld.getState().setNearby(null)
+      useWorld.getState().setChatOpen(false)
+    },
+    [],
+  )
 
   if (!webgl) return <NoWebGL />
   return (
@@ -97,6 +104,7 @@ export default function WorldView() {
             <Crates />
             <Rover />
           </Physics>
+          <Guide />
         </Suspense>
       </Canvas>
       <Hud />

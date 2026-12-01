@@ -10,6 +10,17 @@ export interface Controls {
   steer: number
 }
 
+export interface ChatMessage {
+  role: 'visitor' | 'tok'
+  text: string
+  // Island place the answer points at ("Take me there")
+  place?: string
+}
+
+// Where the rover is, written every frame by the rover and read by Tok.
+// A plain object (not state) so it doesn't re-render anything.
+export const roverPose = { x: 0, z: 11, yaw: 0 }
+
 interface WorldState {
   // Landmark the rover is parked at, if any (shows its info card)
   nearby: string | null
@@ -19,6 +30,11 @@ interface WorldState {
   highlighted: string[]
   // Touch joystick input; the keyboard is read separately
   touch: Controls
+  // Tok's chat panel and conversation (kept while the panel is closed)
+  chatOpen: boolean
+  chat: ChatMessage[]
+  setChatOpen: (open: boolean) => void
+  addChat: (m: ChatMessage) => void
   setNearby: (id: string | null) => void
   teleport: (id: string) => void
   clearTeleport: () => void
@@ -31,6 +47,10 @@ export const useWorld = create<WorldState>((set) => ({
   teleportTo: null,
   highlighted: [],
   touch: { throttle: 0, steer: 0 },
+  chatOpen: false,
+  chat: [],
+  setChatOpen: (chatOpen) => set({ chatOpen }),
+  addChat: (m) => set((s) => ({ chat: [...s.chat, m] })),
   setNearby: (nearby) => set({ nearby }),
   teleport: (teleportTo) => set({ teleportTo }),
   clearTeleport: () => set({ teleportTo: null }),

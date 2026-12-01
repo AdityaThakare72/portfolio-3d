@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AVAILABILITY, HEADLINE, SUMMARY, nodeById, type Node } from '../data/portfolio'
 import { useView } from '../hooks/useView'
+import GuideChat from './GuideChat'
 import { landmarkById, landmarks } from './landmarks'
 import { useWorld } from './store'
 
@@ -200,6 +201,8 @@ function Joystick() {
 
 export default function Hud() {
   const [places, setPlaces] = useState(false)
+  const chatOpen = useWorld((s) => s.chatOpen)
+  const setChatOpen = useWorld((s) => s.setChatOpen)
   const [hint, setHint] = useState(true)
   const touchScreen = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
 
@@ -222,9 +225,17 @@ export default function Hud() {
     <div className="pointer-events-none fixed inset-0 z-10 select-none">
       <div className="absolute inset-x-3 top-3 flex flex-wrap items-center justify-between gap-2">
         <button type="button" onClick={() => useView.getState().setView('page')} className={btn}>
-          ← Back to page
+          ← <span className="sm:hidden">Page</span>
+          <span className="hidden sm:inline">Back to page</span>
         </button>
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setChatOpen(!chatOpen)}
+            className={`${btn} !bg-violet-600 !text-white hover:!bg-violet-500`}
+          >
+            Ask Tok
+          </button>
           <button type="button" onClick={() => setPlaces(true)} className={btn}>
             Places
           </button>
@@ -234,16 +245,18 @@ export default function Hud() {
         </div>
       </div>
 
-      <InfoCard />
+      {!(touchScreen && chatOpen) && <InfoCard />}
 
-      {hint && (
+      {hint && !chatOpen && (
         <div className="absolute bottom-44 left-1/2 w-[min(92vw,420px)] -translate-x-1/2 rounded-2xl bg-slate-900/80 px-4 py-3 text-center text-sm text-white shadow-lg sm:bottom-8">
           {touchScreen ? 'Drag the joystick to drive.' : 'Drive with W A S D or the arrow keys.'} Park next to a
-          building to read about it, or open <span className="font-semibold">Places</span> to jump straight there.
+          building to read about it, open <span className="font-semibold">Places</span> to jump straight there, or
+          ask <span className="font-semibold">Tok</span>, the little robot, anything about Aditya.
         </div>
       )}
 
-      {touchScreen && <Joystick />}
+      {touchScreen && !chatOpen && <Joystick />}
+      <GuideChat />
       {places && <Places onClose={() => setPlaces(false)} />}
     </div>
   )

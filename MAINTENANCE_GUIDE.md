@@ -376,6 +376,23 @@ phones, and a **Places** button to jump anywhere without driving. If WebGL
 is unavailable the island shows a short message and a link back to the
 page.
 
+**Tok, the guide robot:** a small drone that follows the rover. Click it
+(or **Ask Tok**) to chat.
+
+- The suggested questions are answered in `src/world/guide.ts` straight
+  from your data: instant, free, and they work even without the API. To
+  change a suggested question or its answer, edit the `SUGGESTED` list
+  there.
+- Typed questions go to `api/guide.ts`, which uses the same Gemini key,
+  model and quota as the job matcher. Its rules (only facts from your
+  profile, third person, short answers, suggest emailing you when it
+  doesn't know) are the `SYSTEM_PROMPT` at the top of that file. Limits: 8
+  questions a minute and 60 a day per visitor.
+- Like the matcher, the island only shows ids that exist in your data, and
+  "Take me to …" only appears for real places.
+- Without `GEMINI_API_KEY`, Tok answers the suggested questions and asks
+  visitors to email you for anything else.
+
 ---
 
 ## 10c. Light / dark theme (nothing to edit)
@@ -427,8 +444,12 @@ then redeploy):
 
 | Variable | Required | What it does |
 |---|---|---|
-| `GEMINI_API_KEY` | yes | Your Gemini API key. Without it the AI button is hidden. |
+| `GEMINI_API_KEY` | yes | Your Gemini API key. Without it the AI button is hidden and Tok only answers its suggested questions. |
 | `GEMINI_MODEL` | no | Model name, default `gemini-3.1-flash-lite`. Change it if Google renames or retires the model. |
+
+The same key and model also power Tok on the 3D island (`api/guide.ts`,
+section 10b). The helpers both functions share (same-site check, rate
+limit, the Gemini call) are in `api/_shared.ts`.
 
 To turn the AI off, delete `GEMINI_API_KEY` and redeploy. Keep a daily
 request quota on the key in Google Cloud (see EDITING_GUIDE.md) so a flood

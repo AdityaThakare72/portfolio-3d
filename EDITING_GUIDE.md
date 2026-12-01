@@ -205,7 +205,8 @@ the old one, and every Resume button keeps working.
 ## Turn on the AI job-description analysis
 
 The "✨ Analyze fit with AI" button uses your Gemini API key, which is kept
-secret on Vercel's servers.
+secret on Vercel's servers. The same key lets Tok, the robot on the 3D
+island, answer typed questions about you.
 
 1. **Add the key in Vercel:** open https://vercel.com → your project
    **portfolio-3d** → **Settings → Environment Variables** → **Add**:
@@ -228,7 +229,8 @@ secret on Vercel's servers.
    **Analyze fit with AI**.
 
 To switch it off, delete `GEMINI_API_KEY` in Vercel and redeploy. The
-button disappears, and the keyword match keeps working.
+button disappears, and the keyword match keeps working. Tok then only
+answers its suggested questions.
 
 ---
 

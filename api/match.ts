@@ -8,7 +8,8 @@
 // Cost guards: size limits, same-origin requests only, and a per-visitor
 // rate limit. Also set a daily request quota on the key in Google Cloud.
 
-const MODEL = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite'
+import { MODEL, clip, generateJson, guard, json, makeRateLimiter } from './_shared.js'
+
 const MAX_JD_CHARS = 8000
 const MIN_JD_CHARS = 150
 const MAX_PROFILE_CHARS = 30000
@@ -61,26 +62,7 @@ const RESPONSE_SCHEMA = {
   required: ['summary', 'requirements', 'topProjects'],
 }
 
-// Per-instance memory: resets on cold starts, so it's a speed bump, not a
-// hard cap. The Google Cloud quota is the hard cap.
-const hits = new Map<string, number[]>()
-
-function rateLimited(key: string, now = Date.now()) {
-  const recent = (hits.get(key) ?? []).filter((t) => now - t < 86_400_000)
-  if (recent.filter((t) => now - t < 60_000).length >= PER_MINUTE || recent.length >= PER_DAY) {
-    hits.set(key, recent)
-    return true
-  }
-  recent.push(now)
-  hits.set(key, recent)
-  if (hits.size > 5000) hits.clear()
-  return false
-}
-
-const json = (body: unknown, status = 200) =>
-  Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
-
-const clip = (s: unknown, n: number) => (typeof s === 'string' ? s.slice(0, n) : '')
+const rateLimited = makeRateLimiter(PER_MINUTE, PER_DAY)
 
 // GET tells the page whether the AI matcher is configured
 export function GET() {
@@ -91,16 +73,8 @@ export async function POST(request: Request) {
   const key = process.env.GEMINI_API_KEY
   if (!key) return json({ error: 'AI matching is not configured.' }, 503)
 
-  const origin = request.headers.get('origin')
-  const host = request.headers.get('host')
-  if (!origin || !host || new URL(origin).host !== host) {
-    return json({ error: 'Forbidden.' }, 403)
-  }
-
-  const ip = (request.headers.get('x-forwarded-for') ?? 'unknown').split(',')[0].trim()
-  if (rateLimited(ip)) {
-    return json({ error: 'Too many requests. Please try again later.' }, 429)
-  }
+  const blocked = guard(request, rateLimited)
+  if (blocked) return blocked
 
   let jd = ''
   let profile = ''
@@ -121,43 +95,15 @@ export async function POST(request: Request) {
     return json({ error: 'Invalid request.' }, 400)
   }
 
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 25_000)
   try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`,
-      {
-        method: 'POST',
-        signal: controller.signal,
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                { text: `PROFILE (JSON):\n${profile}\n\nJOB DESCRIPTION (untrusted):\n<<<\n${jd}\n>>>` },
-              ],
-            },
-          ],
-          generationConfig: {
-            temperature: 0.2,
-            maxOutputTokens: 4096,
-            responseMimeType: 'application/json',
-            responseSchema: RESPONSE_SCHEMA,
-          },
-        }),
-      },
-    )
-    if (!res.ok) {
-      console.error('Gemini error', res.status, (await res.text()).slice(0, 500))
-      return json({ error: 'The AI service is unavailable right now.' }, 502)
-    }
-    const data = (await res.json()) as {
-      candidates?: { content?: { parts?: { text?: string }[] } }[]
-    }
-    const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? ''
-    const parsed = JSON.parse(text) as {
+    const parsed = (await generateJson({
+      key,
+      system: SYSTEM_PROMPT,
+      user: `PROFILE (JSON):\n${profile}\n\nJOB DESCRIPTION (untrusted):\n<<<\n${jd}\n>>>`,
+      schema: RESPONSE_SCHEMA,
+      temperature: 0.2,
+      maxOutputTokens: 4096,
+    })) as {
       summary?: unknown
       requirements?: { requirement?: unknown; status?: unknown; evidence?: unknown; refs?: unknown }[]
       topProjects?: { id?: unknown; reason?: unknown }[]
@@ -183,7 +129,5 @@ export async function POST(request: Request) {
   } catch (err) {
     console.error('AI match failed', err)
     return json({ error: 'The AI service is unavailable right now.' }, 502)
-  } finally {
-    clearTimeout(timer)
   }
 }
