@@ -363,8 +363,16 @@ Merging a PR (`prStatus: 'merged'`) docks its boat automatically.
 - `Rover.tsx` — driving, camera, "jump to a place", and putting the car
   back on the road.
 - `Hud.tsx` — the buttons, info card, Places list and phone joystick.
-- `Island.tsx`, `Terrain.tsx`, `Road.tsx` — ground, road, sea, mountains,
-  trees and rocks.
+- `Island.tsx`, `Terrain.tsx`, `Road.tsx` — ground, road, sea, rocks and
+  the distant mountain ridges (`RIDGES` in `Terrain.tsx`: distance,
+  height, colours, snow).
+- `Trees.tsx` — the painted trees: three kinds (`SPECIES`: crown puffs,
+  leaf colours, trunk) and how many of each grow on High / Low quality.
+- `Meadow.tsx` — the grass and wildflowers around the camera, and how
+  many blades each quality level draws. Where grass may grow comes from
+  `grassMask()` in `terrain.ts` (none on the road, beach or places).
+- `paint.ts` — shared painted-look pieces: leaf texture and the warm-light
+  / cool-shadow shading used by the trees.
 - `palette.ts` — colors.
 
 **A new project with a `story`:** the simplest option is to point an

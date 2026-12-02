@@ -1,0 +1,86 @@
+import * as THREE from 'three'
+import { SKY, SUN } from './palette'
+
+// Shared pieces for the painted (anime-film-inspired) look: a canvas-painted
+// leaf texture, three-tone shading that leans warm in the sun and cool in
+// shadow, and fog that matches the scene. Everything is drawn in code.
+
+export const SUN_DIRECTION = new THREE.Vector3(...SUN).normalize()
+
+// Fog values must match <fog> in Atmosphere.tsx
+export const FOG = { color: new THREE.Color(SKY.fog), near: 80, far: 300 }
+
+// A cluster of soft leaf blobs on transparent ground, white so the shader
+// can colour it. Edges are dabbed darker so cards read as painted clumps.
+export function leafTexture() {
+  const size = 128
+  const c = document.createElement('canvas')
+  c.width = c.height = size
+  const ctx = c.getContext('2d')!
+  let seed = 9
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647
+    return (seed - 1) / 2147483646
+  }
+  // Big soft shape first, then leafy dabs around its edge
+  for (let i = 0; i < 70; i++) {
+    const a = rand() * Math.PI * 2
+    const r = Math.sqrt(rand()) * size * 0.36
+    const x = size / 2 + Math.cos(a) * r
+    const y = size / 2 + Math.sin(a) * r
+    const w = size * (0.07 + rand() * 0.08)
+    const shade = 150 + Math.floor((1 - r / (size * 0.36)) * 105)
+    ctx.fillStyle = `rgb(${shade},${shade},${shade})`
+    ctx.beginPath()
+    ctx.ellipse(x, y, w, w * (0.55 + rand() * 0.3), rand() * Math.PI, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.NoColorSpace
+  t.generateMipmaps = true
+  t.minFilter = THREE.LinearMipmapLinearFilter
+  return t
+}
+
+// GLSL: three-band painted light. `n` = soft normal, `v` = direction to
+// the camera, all in world space. Returns a colour to multiply the base by.
+export const paintedLight = /* glsl */ `
+  uniform vec3 uSunDir;
+  uniform vec3 uLight;
+  uniform vec3 uMid;
+  uniform vec3 uShadow;
+  uniform vec3 uRim;
+  vec3 paint(vec3 n, vec3 v, float detail) {
+    float wrap = dot(n, uSunDir) * 0.5 + 0.5;
+    wrap = clamp(wrap + (detail - 0.75) * 0.5, 0.0, 1.0);
+    vec3 col = mix(uShadow, uMid, smoothstep(0.32, 0.46, wrap));
+    col = mix(col, uLight, smoothstep(0.62, 0.74, wrap));
+    // Warm glow where the low sun shines through the leaves toward the camera
+    float back = max(dot(-v, uSunDir), 0.0);
+    float edge = pow(1.0 - max(dot(v, n), 0.0), 2.5);
+    col += uRim * edge * (0.12 + back * 0.55);
+    return col;
+  }
+`
+
+export const fogGlsl = /* glsl */ `
+  uniform vec3 uFogColor;
+  uniform float uFogNear;
+  uniform float uFogFar;
+  vec3 applyFog(vec3 col, float dist) {
+    return mix(col, uFogColor, smoothstep(uFogNear, uFogFar, dist));
+  }
+`
+
+export function paintUniforms(tones: { light: string; mid: string; shadow: string; rim?: string }) {
+  return {
+    uSunDir: { value: SUN_DIRECTION },
+    uLight: { value: new THREE.Color(tones.light) },
+    uMid: { value: new THREE.Color(tones.mid) },
+    uShadow: { value: new THREE.Color(tones.shadow) },
+    uRim: { value: new THREE.Color(tones.rim ?? '#ffd58a') },
+    uFogColor: { value: FOG.color },
+    uFogNear: { value: FOG.near },
+    uFogFar: { value: FOG.far },
+  }
+}

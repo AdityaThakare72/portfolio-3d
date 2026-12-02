@@ -1,15 +1,15 @@
 import { useFrame } from '@react-three/fiber'
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useGame } from './game'
-import { ISLAND_RADIUS } from './landmarks'
+import Meadow from './Meadow'
 import { clearGround, heightAt } from './terrain'
 import { roverPose } from './store'
 import { windTime } from './wind'
 
-// Small living details that make the island feel calm: grass and trees
-// swaying in the wind, drifting pollen, butterflies, distant birds and
-// foam along the shore. All procedural and cheap; "low quality" draws less.
+// Small living details that make the island feel calm: the meadow
+// (Meadow.tsx), drifting pollen, butterflies and distant birds. All
+// procedural and cheap; "low quality" draws less.
 
 function seeded(seed: number) {
   return () => {
@@ -20,76 +20,6 @@ function seeded(seed: number) {
 
 // Keep decorations on dry land, off the road and the places
 const clearSpot = (x: number, z: number) => clearGround(x, z, 5)
-
-// ---------------------------------------------------------------------------
-// Grass: thousands of instanced blades, bent by a tiny vertex shader
-// ---------------------------------------------------------------------------
-
-function Grass({ count }: { count: number }) {
-  const mesh = useRef<THREE.InstancedMesh>(null)
-  const geometry = useMemo(() => {
-    // A thin tapered blade, pivoting at its base
-    const g = new THREE.BufferGeometry()
-    const w = 0.09
-    const h = 0.55
-    g.setAttribute(
-      'position',
-      new THREE.Float32BufferAttribute([-w, 0, 0, w, 0, 0, 0, h, 0], 3),
-    )
-    g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0.5, 1], 2))
-    g.computeVertexNormals()
-    return g
-  }, [])
-  const material = useMemo(() => {
-    const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide })
-    m.onBeforeCompile = (shader) => {
-      shader.uniforms.uTime = windTime
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float uTime;')
-        .replace(
-          '#include <begin_vertex>',
-          `#include <begin_vertex>
-          vec3 base = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-          float bend = uv.y * uv.y;
-          transformed.x += sin(uTime * 1.7 + base.x * 0.35 + base.z * 0.2) * 0.18 * bend;
-          transformed.z += cos(uTime * 1.3 + base.z * 0.3) * 0.08 * bend;`,
-        )
-    }
-    return m
-  }, [])
-
-  useLayoutEffect(() => {
-    const m = mesh.current
-    if (!m) return
-    const rand = seeded(3)
-    const dummy = new THREE.Object3D()
-    const color = new THREE.Color()
-    // Close to the ground's own green, so blades read as texture, not spikes
-    const greens = ['#9fd27f', '#a8d98a', '#b4dd8f', '#96cc77', '#c2e09c']
-    let placed = 0
-    let tries = 0
-    while (placed < count && tries++ < count * 4) {
-      const r = Math.sqrt(rand()) * (ISLAND_RADIUS - 3)
-      const a = rand() * Math.PI * 2
-      const x = Math.cos(a) * r
-      const z = Math.sin(a) * r
-      if (!clearSpot(x, z)) continue
-      dummy.position.set(x, heightAt(x, z), z)
-      dummy.rotation.set(0, rand() * Math.PI, 0)
-      const s = 0.7 + rand() * 0.9
-      dummy.scale.set(s, s * (0.8 + rand() * 0.6), s)
-      dummy.updateMatrix()
-      m.setMatrixAt(placed, dummy.matrix)
-      m.setColorAt(placed, color.set(greens[Math.floor(rand() * greens.length)]))
-      placed++
-    }
-    m.count = placed
-    m.instanceMatrix.needsUpdate = true
-    if (m.instanceColor) m.instanceColor.needsUpdate = true
-  }, [count])
-
-  return <instancedMesh ref={mesh} args={[geometry, material, count]} frustumCulled={false} receiveShadow />
-}
 
 // ---------------------------------------------------------------------------
 // Pollen: warm glints drifting around wherever the rover is
@@ -270,7 +200,7 @@ export default function Life() {
   })
   return (
     <>
-      <Grass count={high ? 4500 : 1500} />
+      <Meadow />
       <Pollen count={high ? 140 : 60} />
       <Butterflies count={high ? 8 : 4} />
       <Birds />
