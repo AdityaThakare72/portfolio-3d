@@ -192,3 +192,30 @@ export function clearGround(x: number, z: number, roadGap = 9) {
   if (landmarks.some((l) => Math.hypot(x - l.parking.x, z - l.parking.z) < 26)) return false
   return nearestOnRoad(x, z, roadGap).dist > roadGap
 }
+
+// Where meadow grass grows, as a res × res grid over the world (row = z,
+// column = x), 0..255: none on the road, under the places, on the beach or
+// on rock faces, with soft edges and a little patchiness
+export function grassMask(res: number) {
+  const out = new Uint8Array(res * res)
+  const cell = WORLD_SIZE / res
+  const half = ROAD_WIDTH / 2
+  for (let iz = 0; iz < res; iz++) {
+    for (let ix = 0; ix < res; ix++) {
+      const x = -HALF + (ix + 0.5) * cell
+      const z = -HALF + (iz + 0.5) * cell
+      const h = heightAt(x, z)
+      let m = smooth(SEA_LEVEL + 1.1, SEA_LEVEL + 2.2, h)
+      if (m > 0) m *= 1 - smooth(0.5, 0.8, slopeAt(x, z))
+      if (m > 0) m *= smooth(half + 0.6, half + 3, nearestOnRoad(x, z, half + 4).dist)
+      for (const l of landmarks) {
+        if (m <= 0) break
+        m *= smooth(l.zone * 0.75, l.zone + 2, Math.hypot(x - l.position[0], z - l.position[1]))
+      }
+      // Fuller in some patches, thinner in others
+      if (m > 0) m *= 0.55 + 0.45 * fbm(x * 0.06 + 11, z * 0.06 - 4)
+      out[iz * res + ix] = Math.round(Math.min(1, m) * 255)
+    }
+  }
+  return out
+}
