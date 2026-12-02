@@ -1,16 +1,24 @@
 import { nodes } from '../data/portfolio'
+import { nearestOnRoad, placeBeside } from './roadPath'
 
 // Where each place sits on the island and which site content it shows.
 // Content comes from portfolio.ts, so editing a project there updates its
-// card here too. Positions are [x, z] on the ground; rotation faces the
-// building's front towards home base.
+// card here too. Every place sits beside the scenic road (roadPath.ts),
+// facing it, with a parking spot on the road in front of it.
 
 export interface Landmark {
   id: string
   title: string
   // One line under the title in the card and the label
   tagline: string
+  // Centre of the building on the ground [x, z], worked out from the road
   position: [number, number]
+  // Which way the building's front faces (towards the road)
+  yaw: number
+  // Where the car parks: on the road in front of it, facing it
+  parking: { x: number; z: number; yaw: number }
+  // Fraction (0..1) along the road loop
+  u: number
   // Node ids from portfolio.ts shown in the card, in order
   nodeIds: string[]
   // Radius of the "you are here" zone around it
@@ -25,12 +33,17 @@ const ids = (pred: (n: (typeof nodes)[number]) => boolean) => nodes.filter(pred)
 // Projects with a full write-up get their own building; the rest share the workshop
 const workshopIds = ids((n) => n.type === 'project' && !n.story)
 
+// Place a building beside the road near an anchor point
+function beside(ax: number, az: number, side: 'in' | 'out', offset: number) {
+  return placeBeside(nearestOnRoad(ax, az).u, side, offset)
+}
+
 export const landmarks: Landmark[] = [
   {
     id: 'home',
     title: 'Home base',
     tagline: 'Who I am, where I work, what I studied',
-    position: [0, 0],
+    ...beside(0, 64, 'in', 9),
     nodeIds: ['experience', 'edu-cdac', 'edu-sppu'],
     zone: 13,
   },
@@ -38,62 +51,62 @@ export const landmarks: Landmark[] = [
     id: 'neon',
     title: 'Neon AI Tower',
     tagline: 'Contract work, running in production',
-    position: [0, -32],
+    ...beside(66, 30, 'in', 8),
     nodeIds: ['neon-ai'],
-    zone: 9,
+    zone: 11,
     view: { back: 24, height: 9, lookY: 10 },
   },
   {
     id: 'library',
     title: 'The Law Library',
     tagline: 'Conversational Legal Agent',
-    position: [28, -16],
+    ...beside(70, -26, 'out', 8),
     nodeIds: ['legal-agent'],
-    zone: 9,
+    zone: 11,
     view: { back: 16, height: 6, lookY: 4 },
   },
   {
     id: 'track',
     title: 'Router Race Track',
     tagline: 'Typed Decision Models: small model vs LLM router',
-    position: [31, 16],
+    ...beside(40, -66, 'in', 10),
     nodeIds: ['typed-decision-models'],
-    zone: 12,
+    zone: 14,
     view: { back: 17, height: 10, lookY: 1.5 },
   },
   {
     id: 'lab',
     title: 'Research Lab',
     tagline: 'Agentic Research System',
-    position: [0, 33],
+    ...beside(4, -56, 'out', 9),
     nodeIds: ['research-agent'],
-    zone: 9,
+    zone: 12,
   },
   {
     id: 'factory',
     title: 'The Factory',
     tagline: 'Industrial Equipment Maintenance (MLOps)',
-    position: [-30, 15],
+    ...beside(-66, 20, 'in', 9),
     nodeIds: ['equipment-maintenance'],
-    zone: 10,
+    zone: 12,
     view: { back: 16, height: 7, lookY: 4.5 },
   },
   {
     id: 'harbor',
     title: 'Open Source Harbour',
     tagline: 'Docked boats are merged PRs; the others wait for review',
-    position: [-40, -27],
+    ...beside(-78, -40, 'out', 6),
     nodeIds: ids((n) => n.kind === 'oss'),
     zone: 11,
-    view: { back: 15, height: 7, lookY: 1 },
+    view: { back: 16, height: 13, lookY: -4 },
   },
   {
     id: 'workshop',
     title: 'The Workshop',
     tagline: 'Smaller builds and experiments',
-    position: [18, -42],
+    ...beside(-36, 62, 'in', 8),
     nodeIds: workshopIds,
-    zone: 8,
+    zone: 10,
   },
 ]
 
@@ -104,4 +117,4 @@ export function landmarkFor(nodeId: string): string | undefined {
   return landmarks.find((l) => l.nodeIds.includes(nodeId))?.id
 }
 
-export const ISLAND_RADIUS = 58
+export const ISLAND_RADIUS = 100

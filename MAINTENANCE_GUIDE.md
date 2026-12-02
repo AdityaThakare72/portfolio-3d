@@ -352,12 +352,19 @@ Merging a PR (`prStatus: 'merged'`) docks its boat automatically.
 
 **Files** (`src/world/`):
 
-- `landmarks.ts` — the list of places: title, one-line tagline, position
-  on the island and which data ids the card shows. Start here.
+- `landmarks.ts` — the list of places: title, one-line tagline, which
+  data ids the card shows, and where it stands along the road
+  (`beside(x, z, 'in' | 'out', offset)`: the nearest bit of road to that
+  point, which side, and how far from the road). Start here.
+- `roadPath.ts` — the scenic road loop (its control points).
+- `terrain.ts` — the hills: height, the road and each place's flat pad,
+  and `heightAt(x, z)` used by everything that sits on the ground.
 - `Landmarks.tsx` — what each place looks like (built from simple shapes).
-- `Rover.tsx` — driving, camera and the "jump to a place" logic.
+- `Rover.tsx` — driving, camera, "jump to a place", and putting the car
+  back on the road.
 - `Hud.tsx` — the buttons, info card, Places list and phone joystick.
-- `Island.tsx` — ground, sea, trees, rocks and paths.
+- `Island.tsx`, `Terrain.tsx`, `Road.tsx` — ground, road, sea, mountains,
+  trees and rocks.
 - `palette.ts` — colors.
 
 **A new project with a `story`:** the simplest option is to point an
@@ -372,7 +379,10 @@ opens the island parked at that project's place. In the job matcher,
 that matches the job description.
 
 **Controls:** W A S D or the arrow keys on a computer, a joystick on
-phones, and a **Places** button to jump anywhere without driving. If WebGL
+phones, and a **Places** button to jump anywhere without driving. **R** or
+the **Reset car** button puts the car back on the road; driving into the
+sea does the same by itself. The island pauses while its browser tab is
+hidden. If WebGL
 is unavailable the island shows a short message and a link back to the
 page.
 

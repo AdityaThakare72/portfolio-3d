@@ -4,7 +4,10 @@ import { create } from 'zustand'
 // hallucination ghost to catch. Progress is kept in this browser only
 // (localStorage), as a convenience; everything works without it.
 
-const KEY = 'island-progress-v1'
+const KEY = 'island-progress-v2'
+// The first island's progress: only the settings carry over (the coins and
+// bugs moved when the island was rebuilt)
+const OLD_KEY = 'island-progress-v1'
 
 interface Saved {
   tokens: number[]
@@ -31,6 +34,15 @@ const weakDevice = () => {
 
 function load(): Saved {
   try {
+    const old = localStorage.getItem(OLD_KEY)
+    if (old && !localStorage.getItem(KEY)) {
+      const o = JSON.parse(old) as Partial<Saved>
+      localStorage.setItem(
+        KEY,
+        JSON.stringify({ sound: o.sound === true, music: o.music === true, quality: o.quality, qualityChosen: o.qualityChosen === true }),
+      )
+      localStorage.removeItem(OLD_KEY)
+    }
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const s = JSON.parse(raw) as Partial<Saved>

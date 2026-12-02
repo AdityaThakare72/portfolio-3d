@@ -339,3 +339,10 @@ export function stopSound() {
     g.music.gain.setTargetAtTime(0, t, 0.1)
   }
 }
+
+// Tab hidden: pause all audio; visible again: carry on
+export function pauseAudio(paused: boolean) {
+  if (!g) return
+  if (paused) void g.ctx.suspend()
+  else syncAudio()
+}

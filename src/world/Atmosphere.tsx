@@ -1,7 +1,8 @@
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useGame } from './game'
+import { roverPose } from './store'
 import { SKY, SUN } from './palette'
 
 // Golden-hour mood: a warm low sun, a gradient sky with a soft sun glow,
@@ -46,7 +47,7 @@ function Sky() {
   )
   return (
     <mesh renderOrder={-1}>
-      <sphereGeometry args={[320, 32, 16]} />
+      <sphereGeometry args={[620, 32, 16]} />
       <shaderMaterial
         vertexShader={skyVertex}
         fragmentShader={skyFragment}
@@ -106,16 +107,31 @@ function Clouds() {
   )
 }
 
+// The island is big now, so the sun's shadow box travels with the car
+function SunFollow({ offset }: { offset: THREE.Vector3 }) {
+  const scene = useThree((s) => s.scene)
+  useFrame(() => {
+    const sun = scene.getObjectByName('sun') as THREE.DirectionalLight | undefined
+    if (!sun) return
+    sun.position.set(roverPose.x + offset.x, roverPose.y + offset.y, roverPose.z + offset.z)
+    sun.target.position.set(roverPose.x, roverPose.y, roverPose.z)
+    sun.target.updateMatrixWorld()
+  })
+  return null
+}
+
 export default function Atmosphere() {
   const high = useGame((s) => s.quality === 'high')
   const sunPos = SUN_DIR.clone().multiplyScalar(70)
   return (
     <>
       <color attach="background" args={[SKY.horizon]} />
-      <fog attach="fog" args={[SKY.fog, 55, 165]} />
+      <fog attach="fog" args={[SKY.fog, 80, 300]} />
       <hemisphereLight args={['#dbe9ff', '#8bb56a', 0.75]} />
       <ambientLight intensity={0.15} color="#ffe9d6" />
+      <SunFollow offset={sunPos} />
       <directionalLight
+        name="sun"
         position={[sunPos.x, sunPos.y, sunPos.z]}
         intensity={2.1}
         color="#ffe2bd"

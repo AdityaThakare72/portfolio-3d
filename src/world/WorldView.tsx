@@ -11,17 +11,18 @@ import Hud from './Hud'
 import Island from './Island'
 import Landmarks from './Landmarks'
 import Life from './Life'
+import { landmarkById } from './landmarks'
+import { heightAt } from './terrain'
 import { P, SKY } from './palette'
 import Rover from './Rover'
-import { stopSound, syncAudio } from './sound'
+import { pauseAudio, stopSound, syncAudio } from './sound'
 import { useWorld } from './store'
 
-// A few stacks of crates near home base, just for bumping into
+// Two stacks of crates on Home base's pad, just for bumping into
+const home = landmarkById.get('home')!
 const CRATE_STACKS: [number, number][] = [
-  [-8, 14],
-  [9, 17],
-  [-14, -12],
-  [15, -6],
+  [home.position[0] + (home.parking.x - home.position[0]) * 0.55 + 5, home.position[1] + (home.parking.z - home.position[1]) * 0.55],
+  [home.position[0] + (home.parking.x - home.position[0]) * 0.55 - 5, home.position[1] + (home.parking.z - home.position[1]) * 0.55],
 ]
 
 function Crates() {
@@ -33,7 +34,7 @@ function Crates() {
           [1.05, 0.5, 0],
           [0.5, 1.5, 0],
         ].map(([dx, y, dz], i) => (
-          <RigidBody key={`${s}-${i}`} position={[x + dx, y, z + dz]} colliders="cuboid" mass={0.4}>
+          <RigidBody key={`${s}-${i}`} position={[x + dx, heightAt(x, z) + y, z + dz]} colliders="cuboid" mass={0.4}>
             <mesh castShadow receiveShadow>
               <boxGeometry args={[1, 1, 1]} />
               <meshStandardMaterial color={i === 2 ? P.violet : P.wood} flatShading />
@@ -75,6 +76,26 @@ function NoWebGL() {
 export default function WorldView() {
   const [webgl] = useState(hasWebGL)
   const high = useGame((s) => s.quality === 'high')
+  // Hidden tab: stop drawing and simulating (battery, fans). Coming back,
+  // physics stays paused for a frame so it doesn't try to catch up on the
+  // time away and throw the car.
+  const [visible, setVisible] = useState(() => !document.hidden)
+  const [physicsPaused, setPhysicsPaused] = useState(false)
+  useEffect(() => {
+    const onChange = () => {
+      if (document.hidden) {
+        setVisible(false)
+        setPhysicsPaused(true)
+        pauseAudio(true)
+      } else {
+        setVisible(true)
+        pauseAudio(false)
+        requestAnimationFrame(() => requestAnimationFrame(() => setPhysicsPaused(false)))
+      }
+    }
+    document.addEventListener('visibilitychange', onChange)
+    return () => document.removeEventListener('visibilitychange', onChange)
+  }, [])
 
   // Saved sound/music preferences resume when the island opens; browsers
   // may hold audio until the first click or key press, so retry then
@@ -104,7 +125,7 @@ export default function WorldView() {
   if (!webgl) return <NoWebGL />
   return (
     <div className="fixed inset-0" style={{ background: SKY.horizon }}>
-      <Canvas shadows={high} dpr={high ? [1, 1.5] : [1, 1]} camera={{ fov: 55, near: 0.5, far: 400, position: [0, 8, 0] }}>
+      <Canvas frameloop={visible ? 'always' : 'never'} shadows={high} dpr={high ? [1, 1.5] : [1, 1]} camera={{ fov: 55, near: 0.5, far: 900, position: [0, 8, 0] }}>
         {/* On "Auto", quietly drop to low quality if the device struggles */}
         <PerformanceMonitor
           onDecline={() => {
@@ -114,7 +135,7 @@ export default function WorldView() {
         />
         <Atmosphere />
         <Suspense fallback={null}>
-          <Physics gravity={[0, -20, 0]}>
+          <Physics gravity={[0, -20, 0]} paused={physicsPaused}>
             <Island />
             <Landmarks />
             <Crates />
