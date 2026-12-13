@@ -362,6 +362,8 @@ Merging a PR (`prStatus: 'merged'`) docks its boat automatically.
 - `Landmarks.tsx` — what each place looks like (built from simple shapes).
 - `Rover.tsx` — driving, camera, "jump to a place", and putting the car
   back on the road.
+- `Van.tsx` — what the car looks like: the Retro Explorer van (colours at
+  the top of the file) and its robot form when parked.
 - `Hud.tsx` — the buttons, info card, Places list and phone joystick.
 - `Island.tsx`, `Terrain.tsx`, `Road.tsx` — ground, road, sea, rocks and
   the distant mountain ridges (`RIDGES` in `Terrain.tsx`: distance,
@@ -401,8 +403,8 @@ page.
 - **Bugs:** 6 beetles wander near the places; drive into one to "fix" it.
 - **Hallucination ghost:** floats around claiming to be "100% confident";
   it runs when chased, and catching it removes the claim.
-- **Robot mode:** park the rover for a second and it unfolds into a robot
-  and waves.
+- **Robot mode:** park the van for a second and it unfolds into the
+  Explorer robot, holding a lantern and waving.
 
 The score pill at the top shows progress. Progress is saved in the
 visitor's own browser only. Sound is off by default (speaker button in the
