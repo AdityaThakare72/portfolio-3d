@@ -51,12 +51,14 @@ export default function GuideChat() {
       return
     }
     setBusy(true)
+    useWorld.getState().setTokThinking(true)
     try {
       reply(await askGuide(q, history))
     } catch (e) {
       reply({ text: `${e instanceof Error ? e.message : 'Something went wrong.'} Try one of the suggested questions.` })
     } finally {
       setBusy(false)
+      useWorld.getState().setTokThinking(false)
     }
   }
 
