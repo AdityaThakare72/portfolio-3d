@@ -373,20 +373,31 @@ Merging a PR (`prStatus: 'merged'`) docks its boat automatically.
   the top of the file) and its robot form when parked.
 - `Hud.tsx` — the buttons, info card, Places list and phone joystick.
 - `Island.tsx`, `Terrain.tsx`, `Road.tsx` — ground, the dirt lane (and
-  the cobbles at each parking spot), sea, rocks and the distant mountain
+  the cobbles at each parking spot), sea, mossy boulders, clover patches
+  and the distant mountain
   ridges (`RIDGES` in `Terrain.tsx`: distance, height, colours, snow).
 - `Water.tsx` — the stream, pond, cattails and the stone footbridge.
 - `Props.tsx` — what the roadside things look like: fences, stone walls,
   lamps, milestones, signposts and Home's mailbox. Where they go is in
   `propsLayout.ts`; milestone distances and signpost names are worked out
   from the road and `landmarks.ts`, so they follow if a place moves.
-- `Trees.tsx` — the painted trees: three kinds (`SPECIES`: crown puffs,
-  leaf colours, trunk) and how many of each grow on High / Low quality.
+- `Trees.tsx` — the painted trees: oak, pine, bushes, willows round the
+  pond and blossom trees by the Tea House (each kind at the top of the
+  file: crown puffs, leaf colours, trunk), how many grow on High / Low
+  quality, the falling petals and the rope swing.
+- `Animals.tsx` — the cat on its rock at Home, the fox, rabbits, the pond
+  turtle and the songbirds on the fence (they fly up when the van is near).
+- `Life.tsx` — pollen, dandelion seeds, butterflies, fireflies and the
+  dragonfly at the pond, bees by the Tea House and the birds overhead.
+- `Atmosphere.tsx` — sky, clouds, sunlight and fog. The fog thickness is
+  `FOG.density` in `paint.ts` (bigger = mistier); the grass, water and
+  trees read it from there so everything fades together.
 - `Meadow.tsx` — the grass and wildflowers around the camera, and how
   many blades each quality level draws. Where grass may grow comes from
   `grassMask()` in `terrain.ts` (none on the road, beach or places).
-- `paint.ts` — shared painted-look pieces: leaf texture and the warm-light
-  / cool-shadow shading used by the trees.
+- `paint.ts` — shared painted-look pieces: leaf and willow-strand
+  textures, the warm-light / cool-shadow shading used by the trees, and
+  the fog.
 - `palette.ts` — colors.
 
 **A new project with a `story`:** the simplest option is to point an
