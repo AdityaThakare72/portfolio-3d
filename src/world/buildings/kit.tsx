@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react'
 import * as THREE from 'three'
+import { glowAtNight } from '../daylight'
 
 // Shared building kit for the storybook look: warm plaster, timber, tiled
 // roofs, mossy stone and brass. Textures are painted on small canvases once
@@ -212,6 +213,8 @@ export function M(name: Mat): THREE.Material {
       break
     case 'glassWarm':
       m = std({ color: '#ffe2a6', emissive: '#ffbf5e', emissiveIntensity: 0.55, roughness: 0.4 })
+      // Windows and lanterns light up after dark
+      glowAtNight(m, 0.55, 2.6)
       break
     case 'moss':
       m = std({ color: '#7f9a4f', roughness: 1 })

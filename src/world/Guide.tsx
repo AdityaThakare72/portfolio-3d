@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { glowAtNight } from './daylight'
 import { useGame } from './game'
 import { roverPose, useWorld } from './store'
 
@@ -39,6 +40,7 @@ const mat = {
   bronze: new THREE.MeshStandardMaterial({ color: COLORS.bronze, roughness: 0.6, metalness: 0.3 }),
   lens: new THREE.MeshStandardMaterial({ color: COLORS.amber, emissive: COLORS.amber, emissiveIntensity: 1.6 }),
 }
+glowAtNight(mat.lens, 1.6, 3.2)
 
 // A patch of the sphere's surface facing +z: the visor and its bezel
 // (a little above the middle, like a face)

@@ -1,8 +1,7 @@
 import { HeightfieldCollider, RigidBody } from '@react-three/rapier'
 import { useMemo } from 'react'
 import * as THREE from 'three'
-import { SKY } from './palette'
-import { SUN_DIRECTION } from './paint'
+import { HAZE, SUN_DIRECTION, TINT } from './paint'
 import { GRID, SEA_LEVEL, WORLD_SIZE, heights, slopeAt } from './terrain'
 
 // The drawn hills and their physics twin, both from the same height grid.
@@ -171,6 +170,7 @@ const mountainFragment = /* glsl */ `
   uniform vec3 uSunDir;
   uniform float uSnow;
   uniform float uHazeAmount;
+  uniform vec3 uTint;
   varying float vRel;
   varying vec3 vNormal;
   varying vec3 vWorld;
@@ -190,6 +190,7 @@ const mountainFragment = /* glsl */ `
       vec3 snow = mix(vec3(0.78, 0.83, 0.94), vec3(1.0, 0.97, 0.93), smoothstep(0.35, 0.7, l));
       col = mix(col, snow, s);
     }
+    col *= uTint;
     // Distance haze, strongest at the foot so the range rises out of the mist
     float foot = 1.0 - smoothstep(0.0, 0.55, vRel);
     col = mix(col, uHaze, clamp(uHazeAmount + foot * 0.75, 0.0, 0.95));
@@ -211,7 +212,8 @@ export function Mountains() {
             uColor: { value: new THREE.Color(r.color) },
             uLit: { value: new THREE.Color(r.lit) },
             uShade: { value: new THREE.Color(r.shade) },
-            uHaze: { value: new THREE.Color(SKY.horizon).lerp(new THREE.Color(SKY.fog), 0.5) },
+            uHaze: { value: HAZE },
+            uTint: { value: TINT },
             uSunDir: { value: SUN_DIRECTION },
             uSnow: { value: r.snow },
             uHazeAmount: { value: r.haze },

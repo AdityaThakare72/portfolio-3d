@@ -10,6 +10,10 @@ export const SUN_DIRECTION = new THREE.Vector3(...SUN).normalize()
 // Fog values must match <fogExp2> in Atmosphere.tsx. Exponential fog: clear
 // close by, then a soft deepening haze (about 25% at 100 m, 70% at 200 m)
 export const FOG = { color: new THREE.Color(SKY.fog), density: 0.0054 }
+// Brightness and colour of the time of day for the hand-painted shaders, and
+// the far haze colour; both changed in place by daylight.ts
+export const TINT = new THREE.Color(1, 1, 1)
+export const HAZE = new THREE.Color(SKY.horizon).lerp(new THREE.Color(SKY.fog), 0.5)
 
 // The same curve as three.js FogExp2, for the custom shaders
 export const fogFactor = /* glsl */ `
@@ -109,9 +113,10 @@ export const paintedLight = /* glsl */ `
 export const fogGlsl = /* glsl */ `
   uniform vec3 uFogColor;
   uniform float uFogDensity;
+  uniform vec3 uTint;
   ${fogFactor}
   vec3 applyFog(vec3 col, float dist) {
-    return mix(col, uFogColor, fogAmount(dist, uFogDensity));
+    return mix(col * uTint, uFogColor, fogAmount(dist, uFogDensity));
   }
 `
 
@@ -124,5 +129,6 @@ export function paintUniforms(tones: { light: string; mid: string; shadow: strin
     uRim: { value: new THREE.Color(tones.rim ?? '#ffd58a') },
     uFogColor: { value: FOG.color },
     uFogDensity: { value: FOG.density },
+    uTint: { value: TINT },
   }
 }

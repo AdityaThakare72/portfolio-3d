@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { day, glowAtNight } from './daylight'
 import { TOKEN_COUNT, useGame } from './game'
 
 // The Retro Explorer: a little sage-and-cream kei van with a roof rack full
@@ -71,6 +72,115 @@ function Suitcase({ p, s, c, r = 0 }: { p: [number, number, number]; s: [number,
   )
 }
 
+// Shared so they can brighten after dark
+const lanternGlass = new THREE.MeshStandardMaterial({ color: '#ffd27a', emissive: '#ffb648', emissiveIntensity: 1.6, transparent: true, opacity: 0.9 })
+const headlamp = new THREE.MeshStandardMaterial({ color: '#fff6d8', emissive: '#ffe3a0', emissiveIntensity: 0.7 })
+glowAtNight(lanternGlass, 1.6, 3)
+glowAtNight(headlamp, 0.7, 4)
+
+// Headlight beams for the night: two soft cones and a warm patch on the road
+// ahead (and, on High, a real spotlight). All fade in with the dark.
+const beamVertex = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vNormal;
+  varying vec3 vView;
+  void main() {
+    vUv = uv;
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vNormal = normalize(normalMatrix * normal);
+    vView = normalize(-mv.xyz);
+    gl_Position = projectionMatrix * mv;
+  }
+`
+const beamFragment = /* glsl */ `
+  uniform float uOpacity;
+  varying vec2 vUv;
+  varying vec3 vNormal;
+  varying vec3 vView;
+  void main() {
+    float along = pow(vUv.y, 1.8);
+    float soft = pow(abs(dot(vNormal, vView)), 1.5);
+    float a = along * soft * uOpacity;
+    gl_FragColor = vec4(vec3(1.0, 0.88, 0.62) * a, a);
+  }
+`
+function patchTexture() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 64
+  const g = c.getContext('2d')!
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32)
+  grad.addColorStop(0, 'rgba(255,225,165,0.75)')
+  grad.addColorStop(0.5, 'rgba(255,205,130,0.3)')
+  grad.addColorStop(1, 'rgba(255,190,110,0)')
+  g.fillStyle = grad
+  g.fillRect(0, 0, 64, 64)
+  return new THREE.CanvasTexture(c)
+}
+
+function Headlights() {
+  const high = useGame((s) => s.quality === 'high')
+  const group = useRef<THREE.Group>(null)
+  const spot = useRef<THREE.SpotLight>(null)
+  const target = useMemo(() => {
+    const o = new THREE.Object3D()
+    o.position.set(0, 0, 12)
+    return o
+  }, [])
+  const { beam, beamGeo, patch } = useMemo(() => {
+    const geo = new THREE.ConeGeometry(0.9, 4.2, 16, 1, true)
+    // Tip at the lamp, opening forwards and a little down
+    geo.translate(0, -2.1, 0)
+    geo.rotateX(-Math.PI / 2 + 0.12)
+    return {
+      beamGeo: geo,
+      beam: new THREE.ShaderMaterial({
+        vertexShader: beamVertex,
+        fragmentShader: beamFragment,
+        uniforms: { uOpacity: { value: 0 } },
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+      }),
+      patch: new THREE.MeshBasicMaterial({
+        map: patchTexture(),
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        polygonOffset: true,
+        polygonOffsetFactor: -4,
+        polygonOffsetUnits: -4,
+      }),
+    }
+  }, [])
+  useFrame(() => {
+    const n = Math.max(0, day.night - 0.15) / 0.85
+    beam.uniforms.uOpacity.value = n * 0.32
+    patch.opacity = n * 0.8
+    if (group.current) group.current.visible = n > 0.01
+    if (spot.current) spot.current.intensity = n * 30
+  })
+  return (
+    <>
+      <group ref={group} visible={false}>
+        {[-0.5, 0.5].map((x) => (
+          <mesh key={x} geometry={beamGeo} material={beam} position={[x, 0.88, 1.3]} renderOrder={3} />
+        ))}
+        <mesh material={patch} position={[0, 0.06, 5.2]} rotation={[-Math.PI / 2, 0, 0]} scale={[3.6, 7.5, 1]} renderOrder={2}>
+          <planeGeometry />
+        </mesh>
+      </group>
+      {high && (
+        <>
+          <primitive object={target} />
+          <spotLight ref={spot} position={[0, 0.9, 1.4]} target={target} intensity={0} distance={26} angle={0.6} penumbra={0.7} decay={1.2} color="#ffe2b0" />
+        </>
+      )}
+    </>
+  )
+}
+
 function Arm({ side, holdLantern, armRef }: { side: 1 | -1; holdLantern: boolean; armRef: (g: THREE.Group | null) => void }) {
   return (
     // The group origin is the shoulder; the arm hangs down from it
@@ -94,7 +204,7 @@ function Arm({ side, holdLantern, armRef }: { side: 1 | -1; holdLantern: boolean
         <group position={[0, -1.25, 0]}>
           <mesh>
             <cylinderGeometry args={[0.1, 0.12, 0.26, 8]} />
-            <meshStandardMaterial color="#ffd27a" emissive="#ffb648" emissiveIntensity={1.6} transparent opacity={0.9} />
+            <primitive object={lanternGlass} attach="material" />
           </mesh>
           <mesh position={[0, 0.17, 0]}>
             <coneGeometry args={[0.13, 0.1, 8]} />
@@ -268,7 +378,7 @@ export default function Van({ spin, speed, steer }: { spin: Num; speed: Num; ste
               </mesh>
               <mesh position={[0, 0, 0.03]} rotation={[Math.PI / 2, 0, 0]}>
                 <cylinderGeometry args={[0.11, 0.11, 0.03, 16]} />
-                <meshStandardMaterial color="#fff6d8" emissive="#ffe3a0" emissiveIntensity={0.7} />
+                <primitive object={headlamp} attach="material" />
               </mesh>
             </group>
           ))}
@@ -404,6 +514,7 @@ export default function Van({ spin, speed, steer }: { spin: Num; speed: Num; ste
           </mesh>
         ))}
       </group>
+      <Headlights />
       {WHEELS.map(([x, z], i) => (
         <Wheel
           key={i}

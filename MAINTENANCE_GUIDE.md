@@ -394,6 +394,13 @@ Merging a PR (`prStatus: 'merged'`) docks its boat automatically.
   thinking, happy). The chat panel is `GuideChat.tsx`.
 - `Welcome.tsx` — the "take a two-minute breather" card shown once per
   visit when the island opens.
+- `daylight.ts` — the day cycle: golden hour, dusk, a starry night and dawn
+  every `DAY_LENGTH` seconds (8 minutes). Each stage's colours and light are
+  in the `GOLDEN`, `DUSK`, `NIGHT` and `DAWN` blocks and `KEYS` says when each
+  happens. `glowAtNight(material, day, night)` makes a material glow brighter
+  after dark (windows, lamps, the van's lights, Tok's lantern). The ☾/☀
+  button in the top bar skips ahead; with reduced motion the clock stands
+  still at golden hour.
 - `cruise.ts` — Cruise mode's autopilot (follows the road loop, slows on
   bends and near places) and its film camera (`SHOTS`: chase, low side,
   drone, front; how long each is held and how long the blend takes).

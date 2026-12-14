@@ -2,7 +2,7 @@ import { RigidBody } from '@react-three/rapier'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useGame } from './game'
-import { FOG, fogFactor } from './paint'
+import { FOG, fogFactor, TINT } from './paint'
 import { POND, STREAM_HALF, bridge, heightAt, nearStream, stream } from './terrain'
 import { windTime } from './wind'
 
@@ -38,6 +38,7 @@ const waterFragment = /* glsl */ `
   uniform vec3 uShallow;
   uniform vec3 uFogColor;
   uniform float uFogDensity;
+  uniform vec3 uTint;
   ${fogFactor}
   varying vec2 vUv;
   varying vec3 vWorld;
@@ -53,6 +54,7 @@ const waterFragment = /* glsl */ `
     col += vec3(0.85, 0.95, 0.9) * glint * 0.22;
     // Pale foam where it meets the bank
     col = mix(col, vec3(0.93, 0.96, 0.9), smoothstep(0.82, 0.98, edge) * 0.55);
+    col *= uTint;
     col = mix(col, uFogColor, fogAmount(vDist, uFogDensity));
     gl_FragColor = vec4(col, 0.9);
     #include <tonemapping_fragment>
@@ -73,6 +75,7 @@ function waterMaterial(flow: number) {
       uShallow: { value: new THREE.Color('#8cc3b4') },
       uFogColor: { value: FOG.color },
       uFogDensity: { value: FOG.density },
+      uTint: { value: TINT },
     },
   })
 }
