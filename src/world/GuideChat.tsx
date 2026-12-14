@@ -103,7 +103,7 @@ export default function GuideChat() {
         )}
         {chat.map((m, i) =>
           m.role === 'visitor' ? (
-            <p key={i} className="ml-10 rounded-2xl rounded-tr-sm bg-sky-600 px-3 py-2 text-white">
+            <p key={i} className="ml-10 rounded-2xl rounded-tr-sm bg-sky-700 px-3 py-2 text-white">
               {m.text}
             </p>
           ) : (
@@ -113,7 +113,7 @@ export default function GuideChat() {
                 <button
                   type="button"
                   onClick={() => goTo(m.place!)}
-                  className="mt-2 cursor-pointer rounded-full bg-sky-600 px-3 py-1 text-xs font-semibold text-white hover:bg-sky-500"
+                  className="mt-2 cursor-pointer rounded-full bg-sky-700 px-3 py-1 text-xs font-semibold text-white hover:bg-sky-800"
                 >
                   Take me to {landmarkById.get(m.place)!.title} →
                 </button>
@@ -168,7 +168,7 @@ export default function GuideChat() {
         <button
           type="submit"
           disabled={busy || !text.trim()}
-          className="cursor-pointer rounded-full bg-sky-600 px-4 py-1.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+          className="cursor-pointer rounded-full bg-sky-700 px-4 py-1.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
         >
           Ask
         </button>

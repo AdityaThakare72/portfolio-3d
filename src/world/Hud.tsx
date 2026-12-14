@@ -159,7 +159,7 @@ function LeaveNoteButton() {
     <button
       type="button"
       onClick={() => setNoteOpen(true)}
-      className="mt-3 cursor-pointer rounded-full bg-sky-600 px-3 py-1 text-xs font-semibold text-white hover:bg-sky-500"
+      className="mt-3 cursor-pointer rounded-full bg-sky-700 px-3 py-1 text-xs font-semibold text-white hover:bg-sky-800"
     >
       ✉ Leave Aditya a note
     </button>
@@ -475,7 +475,7 @@ export default function Hud() {
           <button type="button" onClick={() => setPlaces(true)} className={btn}>
             Places
           </button>
-          <a href="/Aditya_Thakare_Resume.pdf" download className={`${btn} !bg-sky-600 !text-white hover:!bg-sky-500`}>
+          <a href="/Aditya_Thakare_Resume.pdf" download className={`${btn} !bg-sky-700 !text-white hover:!bg-sky-800`}>
             Resume
           </a>
         </div>

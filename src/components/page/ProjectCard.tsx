@@ -1,7 +1,46 @@
 import type { Node } from '../../data/portfolio'
 import { openInWorld } from '../../hooks/navigation'
 import { preloadProps } from '../../hooks/preloadWorld'
+import { useEffect, useRef, useState } from 'react'
 import { Badge, body, card, chip, muted, primaryButton, secondaryButton, strong, textLink } from './ui'
+
+// A demo recording: shows a still frame first and only downloads and plays
+// the video while it is on screen (the three demos are ~2 MB together, and
+// phones shouldn't fetch them before the page itself). With reduced motion
+// it waits for a tap on play instead.
+function DemoVideo({ src, label }: { src: string; label: string }) {
+  const ref = useRef<HTMLVideoElement>(null)
+  const [reduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
+  useEffect(() => {
+    const v = ref.current
+    if (!v || reduced || !('IntersectionObserver' in window)) return
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) void v.play().catch(() => {})
+        else v.pause()
+      },
+      { threshold: 0.25 },
+    )
+    io.observe(v)
+    return () => io.disconnect()
+  }, [reduced])
+  return (
+    <video
+      ref={ref}
+      src={src}
+      poster={src.replace(/\.mp4$/, '.webp')}
+      preload="none"
+      width={1024}
+      height={640}
+      aria-label={`${label} demo video`}
+      loop
+      muted
+      playsInline
+      controls={reduced}
+      className="h-auto w-full rounded-xl border border-slate-200 dark:border-white/[0.08]"
+    />
+  )
+}
 
 export function ProjectCard({ project: p }: { project: Node }) {
   const isStreamlit = p.links?.live?.includes('streamlit.app')
@@ -9,15 +48,7 @@ export function ProjectCard({ project: p }: { project: Node }) {
     <article id={`project-${p.id}`} className={`${card} scroll-mt-20`}>
       {p.media &&
         (p.media.endsWith('.mp4') ? (
-          <video
-            src={p.media}
-            aria-label={`${p.label} demo video`}
-            autoPlay
-            loop
-            muted
-            playsInline
-            className="w-full rounded-xl border border-slate-200 dark:border-white/[0.08]"
-          />
+          <DemoVideo src={p.media} label={p.label} />
         ) : (
           <img
             src={p.media}

@@ -122,7 +122,7 @@ export default function NoteForm({ from, light = false }: { from: 'page' | 'isla
         <button
           type="submit"
           disabled={status === 'sending' || message.trim().length < 5}
-          className="cursor-pointer rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
+          className="cursor-pointer rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-800 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {status === 'sending' ? 'Sending…' : 'Send note'}
         </button>
