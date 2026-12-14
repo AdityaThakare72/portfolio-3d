@@ -64,7 +64,7 @@ function NoWebGL() {
       <button
         type="button"
         onClick={() => useView.getState().setView('page')}
-        className="cursor-pointer rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white"
+        className="cursor-pointer rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white"
       >
         Back to the page
       </button>
