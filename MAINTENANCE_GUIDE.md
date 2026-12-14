@@ -389,6 +389,16 @@ Merging a PR (`prStatus: 'merged'`) docks its boat automatically.
   turtle and the songbirds on the fence (they fly up when the van is near).
 - `Life.tsx` — pollen, dandelion seeds, butterflies, fireflies and the
   dragonfly at the pond, bees by the Tea House and the birds overhead.
+- `Guide.tsx` — Tok, the floating clockwork robot: its colours (`COLORS`
+  at the top), its parts, and its faces (`drawFace`: idle, curious,
+  thinking, happy). The chat panel is `GuideChat.tsx`.
+- `Welcome.tsx` — the "take a two-minute breather" card shown once per
+  visit when the island opens.
+- `sound.ts` — wind, waves and effects (made in code) and the music. The
+  track is `public/audio/irish-waltz.mp3` ("Irish Waltz" by Pufino,
+  freetouse.com); its volume and fade times are `MUSIC_VOLUME`, `FADE_IN`
+  and `FADE_OUT`. To swap the song, replace that file and update
+  `MUSIC_CREDIT` (the credit shows on the welcome card and the ♫ button).
 - `Atmosphere.tsx` — sky, clouds, sunlight and fog. The fog thickness is
   `FOG.density` in `paint.ts` (bigger = mistier); the grass, water and
   trees read it from there so everything fades together.
