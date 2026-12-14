@@ -11,14 +11,15 @@ import Hud from './Hud'
 import Island from './Island'
 import Landmarks from './Landmarks'
 import Life from './Life'
+import { B } from './buildings/kit'
 import { landmarkById } from './landmarks'
 import { heightAt } from './terrain'
-import { P, SKY } from './palette'
+import { SKY } from './palette'
 import Rover from './Rover'
 import { pauseAudio, stopSound, syncAudio } from './sound'
 import { useWorld } from './store'
 
-// Two stacks of crates on Home base's pad, just for bumping into
+// Two stacks of timber crates on Home base's pad, just for bumping into
 const home = landmarkById.get('home')!
 const CRATE_STACKS: [number, number][] = [
   [home.position[0] + (home.parking.x - home.position[0]) * 0.55 + 5, home.position[1] + (home.parking.z - home.position[1]) * 0.55],
@@ -35,10 +36,7 @@ function Crates() {
           [0.5, 1.5, 0],
         ].map(([dx, y, dz], i) => (
           <RigidBody key={`${s}-${i}`} position={[x + dx, heightAt(x, z) + y, z + dz]} colliders="cuboid" mass={0.4}>
-            <mesh castShadow receiveShadow>
-              <boxGeometry args={[1, 1, 1]} />
-              <meshStandardMaterial color={i === 2 ? P.violet : P.wood} flatShading />
-            </mesh>
+            <B p={[0, 0, 0]} s={[1, 1, 1]} m={i === 2 ? 'timberDark' : 'timber'} />
           </RigidBody>
         )),
       )}
