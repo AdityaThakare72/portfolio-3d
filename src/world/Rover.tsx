@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { CuboidCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier'
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
+import { autopilot, cruiseCamera, startCruise } from './cruise'
 import { landmarkById, landmarks } from './landmarks'
 import { useGame } from './game'
 import { nearestOnRoad, roadAt } from './roadPath'
@@ -234,6 +235,10 @@ export default function Rover() {
   const lookInit = useRef(false)
   // A gentle camera flight after jumping to a place (instead of a cut)
   const flight = useRef<{ from: THREE.Vector3; fromLook: THREE.Vector3; t: number } | null>(null)
+  // Was cruise mode on last frame
+  const cruising = useRef(false)
+  // The speed the autopilot holds
+  const cruiseSpeed = useRef(0)
 
   useFrame((_, rawDt) => {
     const b = body.current
@@ -304,22 +309,39 @@ export default function Rover() {
       return
     }
 
-    // Input: keyboard + touch joystick
-    const throttle = clamp(
-      (held.has('up') ? 1 : 0) - (held.has('down') ? 1 : 0) + world.touch.throttle,
-      -1,
-      1,
-    )
-    const steer = clamp(
-      (held.has('left') ? 1 : 0) - (held.has('right') ? 1 : 0) + world.touch.steer,
-      -1,
-      1,
-    )
-    steerRef.current = steer
-
     // Yaw from the body's rotation; the rover's front is +z
     const q = b.rotation()
     const yaw = Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.x * q.x))
+
+    // Input: keyboard + touch joystick, or the autopilot in cruise mode
+    let throttle: number
+    let steer: number
+    if (world.cruise) {
+      if (!cruising.current) {
+        // Off in the meadow? Start from the nearest bit of road
+        if (nearestOnRoad(t.x, t.z).dist > 5) {
+          const s = respawnSpot(t.x, t.z, yaw)
+          b.setTranslation({ x: s.x, y: heightAt(s.x, s.z) + 1, z: s.z }, true)
+          b.setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), s.yaw), true)
+          b.setLinvel({ x: 0, y: 0, z: 0 }, true)
+          b.setAngvel({ x: 0, y: 0, z: 0 }, true)
+          speed.current = 0
+          cruiseSpeed.current = 0
+          startCruise(s.x, s.z, s.yaw)
+          cruising.current = true
+          return
+        }
+        startCruise(t.x, t.z, yaw)
+        cruising.current = true
+        cruiseSpeed.current = Math.max(0, speed.current)
+      }
+      ;({ throttle, steer } = autopilot(t.x, t.z, yaw, speed.current, rawDt))
+    } else {
+      cruising.current = false
+      throttle = clamp((held.has('up') ? 1 : 0) - (held.has('down') ? 1 : 0) + world.touch.throttle, -1, 1)
+      steer = clamp((held.has('left') ? 1 : 0) - (held.has('right') ? 1 : 0) + world.touch.steer, -1, 1)
+    }
+    steerRef.current = steer
     const fx = Math.sin(yaw)
     const fz = Math.cos(yaw)
     roverPose.x = t.x
@@ -332,7 +354,13 @@ export default function Rover() {
     const forwardSpeed = v.x * fx + v.z * fz
     const target = throttle >= 0 ? throttle * MAX_FORWARD : throttle * MAX_REVERSE
     const rate = throttle !== 0 ? 2.2 : 3.5
-    const newSpeed = forwardSpeed + (target - forwardSpeed) * (1 - Math.exp(-dt * rate))
+    let newSpeed = forwardSpeed + (target - forwardSpeed) * (1 - Math.exp(-dt * rate))
+    if (world.cruise) {
+      // The autopilot holds its own smooth speed, so ground friction
+      // between frames can't drag it below what it asked for
+      cruiseSpeed.current += (target - cruiseSpeed.current) * (1 - Math.exp(-dt * 1.2))
+      newSpeed = cruiseSpeed.current
+    }
     const latX = v.x - forwardSpeed * fx
     const latZ = v.z - forwardSpeed * fz
     const grip = Math.exp(-dt * 8)
@@ -402,6 +430,14 @@ export default function Rover() {
       showLook.set(place.position[0], heightAt(place.position[0], place.position[1]) + frame.lookY, place.position[1])
       tmp.lerp(showPos, show.current)
       lookTarget.lerp(showLook, show.current)
+    }
+
+    // Cruise mode: the film-style shots take over from the follow camera
+    if (world.cruise) {
+      vanHead.set(t.x, t.y, t.z)
+      cruiseCamera(tmp, lookTarget, vanHead, yaw, dt, useGame.getState().reducedMotion)
+      show.current = 0
+      orbit.angle = orbit.target = 0
     }
 
     vanHead.set(t.x, t.y + 1.5, t.z)
