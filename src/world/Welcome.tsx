@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useGame } from './game'
-import { MUSIC_CREDIT, syncAudio } from './sound'
+import { MUSIC_CREDIT, setMusicDeclined, syncAudio } from './sound'
 import { useWorld } from './store'
 
 // "Take a two-minute breather": a soft card over the live island the first
@@ -53,6 +53,7 @@ export default function Welcome() {
       // private mode: it just shows again next time
     }
     useGame.getState().setMusic(music)
+    setMusicDeclined(!music)
     // Inside the click, so the browser lets the audio start
     syncAudio()
     setLeaving(true)

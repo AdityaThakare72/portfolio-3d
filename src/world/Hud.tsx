@@ -4,11 +4,13 @@ import NoteForm from '../components/page/NoteForm'
 import { useNotesEnabled } from '../hooks/notes'
 import { useView } from '../hooks/useView'
 import { BUG_COUNT, TOKEN_COUNT, useGame } from './game'
-import { MUSIC_CREDIT, syncAudio } from './sound'
+import { MUSIC_CREDIT, setMusicDeclined, syncAudio } from './sound'
 import GuideChat from './GuideChat'
 import { landmarkById, landmarks } from './landmarks'
 import { useWorld } from './store'
 import Welcome from './Welcome'
+import CruiseUi from './CruiseUi'
+import { startCruiseFromButton } from './cruise'
 
 const btn =
   'pointer-events-auto cursor-pointer rounded-full bg-white/90 px-2.5 py-1.5 text-xs font-semibold text-slate-800 shadow-md backdrop-blur transition hover:bg-white sm:px-3.5 sm:text-sm'
@@ -286,6 +288,7 @@ function Score() {
           type="button"
           onClick={() => {
             useGame.getState().setMusic(!music)
+            setMusicDeclined(music)
             syncAudio()
           }}
           aria-pressed={music}
@@ -359,6 +362,7 @@ export default function Hud() {
   const toast = useGame((s) => s.toast)
   const [hint, setHint] = useState(true)
   const welcome = useWorld((s) => s.welcomeOpen)
+  const cruise = useWorld((s) => s.cruise)
   const touchScreen = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
 
   // Hide the hint once they start driving (counting from when the welcome
@@ -380,7 +384,11 @@ export default function Hud() {
 
   return (
     <div className="pointer-events-none fixed inset-0 z-10 select-none">
-      <div className="absolute inset-x-2 top-3 flex items-center justify-between gap-1 sm:inset-x-3 sm:gap-2">
+      <div
+        className={`absolute inset-x-2 top-3 flex items-center justify-between gap-1 transition-opacity duration-700 sm:inset-x-3 sm:gap-2 ${
+          cruise ? 'pointer-events-none opacity-0 [&_*]:!pointer-events-none' : ''
+        }`}
+      >
         <div className="flex items-center gap-1">
         <button type="button" onClick={() => useView.getState().setView('page')} className={btn}>
           ← <span className="sm:hidden">Page</span>
@@ -405,6 +413,11 @@ export default function Hud() {
             <span className="sm:hidden">Tok</span>
             <span className="hidden sm:inline">Ask Tok</span>
           </button>
+          <button type="button" onClick={startCruiseFromButton} className={btn} title="Sit back: the van drives the loop by itself">
+            <span aria-hidden="true">▶</span>
+            <span className="hidden sm:inline"> Cruise</span>
+            <span className="sr-only sm:hidden">Cruise</span>
+          </button>
           <button type="button" onClick={() => setPlaces(true)} className={btn}>
             Places
           </button>
@@ -414,14 +427,18 @@ export default function Hud() {
         </div>
       </div>
 
-      <div className="absolute left-3 top-14 sm:left-1/2 sm:top-3.5 sm:-translate-x-1/2">
+      <div
+        className={`absolute left-3 top-14 transition-opacity duration-700 sm:left-1/2 sm:top-3.5 sm:-translate-x-1/2 ${
+          cruise ? 'opacity-0 [&_*]:!pointer-events-none' : ''
+        }`}
+      >
         <Score />
       </div>
       <Toast />
 
-      {!welcome && !(touchScreen && chatOpen) && <InfoCard />}
+      {!welcome && !cruise && !(touchScreen && chatOpen) && <InfoCard />}
 
-      {hint && !welcome && !chatOpen && !toast && (
+      {hint && !welcome && !cruise && !chatOpen && !toast && (
         <div className="absolute bottom-44 left-1/2 w-[min(92vw,420px)] -translate-x-1/2 rounded-2xl bg-slate-900/80 px-4 py-3 text-center text-sm text-white shadow-lg sm:bottom-8">
           {touchScreen
             ? 'Drag the joystick to drive, and drag anywhere else to look around the van.'
@@ -433,7 +450,8 @@ export default function Hud() {
         </div>
       )}
 
-      {touchScreen && !chatOpen && !welcome && <Joystick />}
+      {touchScreen && !chatOpen && !welcome && !cruise && <Joystick />}
+      <CruiseUi />
       <GuideChat />
       {places && <Places onClose={() => setPlaces(false)} />}
       <NoteModal />
