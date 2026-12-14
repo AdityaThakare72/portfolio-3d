@@ -11,6 +11,30 @@ import { useWorld } from './store'
 import Welcome from './Welcome'
 import CruiseUi from './CruiseUi'
 import { startCruiseFromButton } from './cruise'
+import { isNight, skipDay } from './daylight'
+
+// ☾ brings the night on, ☀ brings the morning back (the day also turns by itself)
+function DayButton() {
+  const [night, setNight] = useState(isNight)
+  useEffect(() => {
+    const t = setInterval(() => setNight(isNight()), 500)
+    return () => clearInterval(t)
+  }, [])
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        skipDay()
+        setNight(isNight())
+      }}
+      aria-label={night ? 'Skip to morning' : 'Skip to night'}
+      title={night ? 'Skip to morning' : 'Skip to night'}
+      className="cursor-pointer rounded-full px-2 py-0.5 text-base leading-none text-slate-500 transition-colors hover:bg-slate-100"
+    >
+      {night ? '☀' : '☾'}
+    </button>
+  )
+}
 
 const btn =
   'pointer-events-auto cursor-pointer rounded-full bg-white/90 px-2.5 py-1.5 text-xs font-semibold text-slate-800 shadow-md backdrop-blur transition hover:bg-white sm:px-3.5 sm:text-sm'
@@ -307,6 +331,7 @@ function Score() {
           {MUSIC_CREDIT.title} — {MUSIC_CREDIT.artist}
         </span>
       </span>
+      <DayButton />
       <button
         type="button"
         onClick={() => {
