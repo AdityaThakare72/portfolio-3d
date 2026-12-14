@@ -1,15 +1,14 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { RoundedBox } from '@react-three/drei'
 import { CuboidCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier'
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { landmarkById, landmarks } from './landmarks'
-import { P } from './palette'
-import { TOKEN_COUNT, useGame } from './game'
+import { useGame } from './game'
 import { nearestOnRoad, roadAt } from './roadPath'
 import { roverAudio, sfx } from './sound'
 import { SEA_LEVEL, heightAt } from './terrain'
 import { roverPose, useWorld } from './store'
+import Van from './Van'
 
 const MAX_FORWARD = 15
 const MAX_REVERSE = 7
@@ -89,151 +88,6 @@ function keepAboveGround(p: THREE.Vector3) {
 }
 
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
-
-function Wheel({ x, z, spin }: { x: number; z: number; spin: React.RefObject<number> }) {
-  const ref = useRef<THREE.Mesh>(null)
-  useFrame(() => {
-    if (ref.current) ref.current.rotation.x = spin.current
-  })
-  return (
-    <group position={[x, 0.42, z]}>
-      <mesh ref={ref} rotation={[0, 0, Math.PI / 2]} castShadow>
-        <cylinderGeometry args={[0.42, 0.42, 0.34, 10]} />
-        <meshStandardMaterial color={P.dark} flatShading />
-      </mesh>
-    </group>
-  )
-}
-
-// An original little rover: chunky body, screen face, antenna light.
-// Parked for a moment, it unfolds into a robot: the cabin rises on a neck,
-// arms come out of the sides and it waves.
-function RoverModel({
-  spin,
-  speed,
-  steer,
-}: {
-  spin: React.RefObject<number>
-  speed: React.RefObject<number>
-  steer: React.RefObject<number>
-}) {
-  const light = useRef<THREE.MeshStandardMaterial>(null)
-  const chassis = useRef<THREE.Group>(null)
-  const lastSpeed = useRef(0)
-  const pitch = useRef(0)
-  const head = useRef<THREE.Group>(null)
-  const neck = useRef<THREE.Mesh>(null)
-  const arms = useRef<(THREE.Group | null)[]>([])
-  const stillFor = useRef(0)
-  const unfold = useRef(0)
-  const gold = useGame((s) => s.tokens.length >= TOKEN_COUNT)
-
-  useFrame(({ clock }, rawDt) => {
-    const dt = Math.min(rawDt, 0.1)
-    const t = clock.elapsedTime
-    if (light.current) light.current.emissiveIntensity = 1 + Math.sin(t * 4) * 0.8
-    stillFor.current = Math.abs(speed.current) < 0.4 ? stillFor.current + dt : 0
-    const target = stillFor.current > 1.2 ? 1 : 0
-    // Fold away fast when driving off, unfold gently
-    unfold.current += (target - unfold.current) * (1 - Math.exp(-dt * (target ? 3 : 9)))
-    const u = unfold.current
-    // Driving feel: lean out of turns, dip when braking, a little bounce
-    if (chassis.current) {
-      const v = speed.current
-      const accel = (v - lastSpeed.current) / Math.max(dt, 0.001)
-      lastSpeed.current = v
-      pitch.current += (Math.max(-1, Math.min(1, accel / 25)) * 0.06 - pitch.current) * (1 - Math.exp(-dt * 6))
-      const lean = steer.current * Math.min(1, Math.abs(v) / 12) * 0.09 * Math.sign(v || 1)
-      chassis.current.rotation.z += (lean - chassis.current.rotation.z) * (1 - Math.exp(-dt * 6))
-      chassis.current.rotation.x = -pitch.current
-      chassis.current.position.y = Math.sin(t * 13) * 0.025 * Math.min(1, Math.abs(v) / 8)
-    }
-    if (head.current) head.current.position.y = 1.2 + u * 0.95
-    if (neck.current) {
-      neck.current.scale.y = Math.max(0.01, u)
-      neck.current.position.y = 0.95 + u * 0.48
-    }
-    arms.current.forEach((a, i) => {
-      if (!a) return
-      const side = i === 0 ? -1 : 1
-      a.scale.setScalar(Math.max(0.01, u))
-      a.position.x = side * (0.75 + u * 0.15)
-      // The right arm waves
-      a.rotation.z = side * (0.3 + u * 0.5) + (i === 1 ? Math.sin(t * 6) * 0.5 * u : 0)
-    })
-  })
-
-  const bodyColor = gold ? P.amber : P.accent
-  return (
-    <group>
-      <group ref={chassis}>
-      <RoundedBox args={[1.5, 0.55, 2.3]} radius={0.16} smoothness={3} position={[0, 0.75, 0]} castShadow>
-        <meshStandardMaterial
-          color={bodyColor}
-          flatShading
-          metalness={gold ? 0.5 : 0}
-          roughness={gold ? 0.35 : 1}
-          emissive={gold ? P.amber : '#000000'}
-          emissiveIntensity={gold ? 0.2 : 0}
-        />
-      </RoundedBox>
-      <mesh ref={neck} position={[0, 0.95, -0.2]} scale={[1, 0.01, 1]}>
-        <cylinderGeometry args={[0.16, 0.2, 0.96, 8]} />
-        <meshStandardMaterial color={P.slate} />
-      </mesh>
-      <group ref={head} position={[0, 1.2, 0]}>
-        <RoundedBox args={[1.2, 0.5, 1.3]} radius={0.14} smoothness={3} position={[0, 0, -0.2]} castShadow>
-          <meshStandardMaterial color={P.white} />
-        </RoundedBox>
-        {/* screen face, front is +z */}
-        <mesh position={[0, 0.02, 0.46]}>
-          <boxGeometry args={[0.95, 0.36, 0.04]} />
-          <meshStandardMaterial color={P.dark} />
-        </mesh>
-        {[-0.22, 0.22].map((x) => (
-          <mesh key={x} position={[x, 0.04, 0.49]}>
-            <boxGeometry args={[0.14, 0.14, 0.02]} />
-            <meshStandardMaterial color={P.accent} emissive={P.accent} emissiveIntensity={1.5} />
-          </mesh>
-        ))}
-        {/* antenna */}
-        <mesh position={[0.45, 0.55, -0.6]}>
-          <cylinderGeometry args={[0.03, 0.03, 0.7, 5]} />
-          <meshStandardMaterial color={P.slate} />
-        </mesh>
-        <mesh position={[0.45, 0.92, -0.6]}>
-          <sphereGeometry args={[0.09, 8, 8]} />
-          <meshStandardMaterial ref={light} color={P.violet} emissive={P.violet} />
-        </mesh>
-      </group>
-      {[0, 1].map((i) => (
-        <group
-          key={i}
-          ref={(g) => {
-            arms.current[i] = g
-          }}
-          position={[i === 0 ? -0.75 : 0.75, 1.0, 0.1]}
-          scale={0.01}
-        >
-          {/* shoulder at the group origin, arm hangs outwards and up */}
-          <mesh position={[i === 0 ? -0.35 : 0.35, 0.2, 0]} castShadow>
-            <boxGeometry args={[0.7, 0.2, 0.2]} />
-            <meshStandardMaterial color={bodyColor} flatShading />
-          </mesh>
-          <mesh position={[i === 0 ? -0.75 : 0.75, 0.25, 0]}>
-            <sphereGeometry args={[0.15, 8, 6]} />
-            <meshStandardMaterial color={P.white} flatShading />
-          </mesh>
-        </group>
-      ))}
-      </group>
-      <Wheel x={-0.82} z={0.75} spin={spin} />
-      <Wheel x={0.82} z={0.75} spin={spin} />
-      <Wheel x={-0.82} z={-0.75} spin={spin} />
-      <Wheel x={0.82} z={-0.75} spin={spin} />
-    </group>
-  )
-}
 
 // Little dust puffs behind the rear wheels at speed
 const PUFFS = 18
@@ -482,7 +336,7 @@ export default function Rover() {
       ccd
     >
       <CuboidCollider args={[0.85, 0.5, 1.25]} position={[0, 0.5, 0]} mass={2} friction={0.2} />
-      <RoverModel spin={spin} speed={speed} steer={steerRef} />
+      <Van spin={spin} speed={speed} steer={steerRef} />
     </RigidBody>
     <Dust speed={speed} />
     </>

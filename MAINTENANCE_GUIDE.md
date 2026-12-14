@@ -358,14 +358,23 @@ Merging a PR (`prStatus: 'merged'`) docks its boat automatically.
   point, which side, and how far from the road). Start here.
 - `roadPath.ts` — the scenic road loop (its control points).
 - `terrain.ts` — the hills: height, the road and each place's flat pad,
-  and `heightAt(x, z)` used by everything that sits on the ground.
+  and `heightAt(x, z)` used by everything that sits on the ground. Also
+  the stream's course (`STREAM_PATH`), the pond (`POND`) and where the
+  footbridge goes.
 - `Landmarks.tsx` — what each place looks like (built from simple shapes).
 - `Rover.tsx` — driving, camera, "jump to a place", and putting the car
   back on the road.
+- `Van.tsx` — what the car looks like: the Retro Explorer van (colours at
+  the top of the file) and its robot form when parked.
 - `Hud.tsx` — the buttons, info card, Places list and phone joystick.
-- `Island.tsx`, `Terrain.tsx`, `Road.tsx` — ground, road, sea, rocks and
-  the distant mountain ridges (`RIDGES` in `Terrain.tsx`: distance,
-  height, colours, snow).
+- `Island.tsx`, `Terrain.tsx`, `Road.tsx` — ground, the dirt lane (and
+  the cobbles at each parking spot), sea, rocks and the distant mountain
+  ridges (`RIDGES` in `Terrain.tsx`: distance, height, colours, snow).
+- `Water.tsx` — the stream, pond, cattails and the stone footbridge.
+- `Props.tsx` — what the roadside things look like: fences, stone walls,
+  lamps, milestones, signposts and Home's mailbox. Where they go is in
+  `propsLayout.ts`; milestone distances and signpost names are worked out
+  from the road and `landmarks.ts`, so they follow if a place moves.
 - `Trees.tsx` — the painted trees: three kinds (`SPECIES`: crown puffs,
   leaf colours, trunk) and how many of each grow on High / Low quality.
 - `Meadow.tsx` — the grass and wildflowers around the camera, and how
@@ -401,8 +410,8 @@ page.
 - **Bugs:** 6 beetles wander near the places; drive into one to "fix" it.
 - **Hallucination ghost:** floats around claiming to be "100% confident";
   it runs when chased, and catching it removes the claim.
-- **Robot mode:** park the rover for a second and it unfolds into a robot
-  and waves.
+- **Robot mode:** park the van for a second and it unfolds into the
+  Explorer robot, holding a lantern and waving.
 
 The score pill at the top shows progress. Progress is saved in the
 visitor's own browser only. Sound is off by default (speaker button in the

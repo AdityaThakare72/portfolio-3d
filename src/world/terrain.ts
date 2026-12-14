@@ -61,8 +61,8 @@ const cove = harbour
     })()
   : null
 
-// Raw landscape before the road is cut in
-function natural(x: number, z: number) {
+// Raw landscape before the stream and the road are cut in
+function landscape(x: number, z: number) {
   const r = Math.hypot(x, z)
   // Slight wobble on the coastline so it isn't a perfect circle
   const coast = LAND_RADIUS + (noise(Math.atan2(z, x) * 3 + 10, 4) - 0.5) * 14
@@ -71,6 +71,121 @@ function natural(x: number, z: number) {
   const hills = Math.pow(fbm(x * 0.012 + 3, z * 0.012 + 7), 1.35) * 26
   const gentle = fbm(x * 0.05, z * 0.05) * 1.2
   return land * (1.2 + hills + gentle) + (1 - land) * -7
+}
+
+// A little stream inside the road loop, running from the eastern hills
+// down into a pond in the west. Its water level only ever falls, following
+// the lowest ground along its course, and the channel is carved below it.
+const STREAM_PATH: [number, number][] = [
+  [36, -27],
+  [26, -21],
+  [15, -15],
+  [4, -9],
+  [-8, -4],
+  [-18, -1],
+  [-26, 0],
+]
+export const POND = { x: -33, z: 0, r: 8 }
+// Half-width of the water at the surface (where the bank meets it)
+export const STREAM_HALF = 1.2 + 0.5 / 0.33
+
+export const stream = (() => {
+  // Fine samples along the course, each with its arc length
+  const pts: { x: number; z: number; s: number; level: number }[] = []
+  let s = 0
+  for (let i = 0; i < STREAM_PATH.length - 1; i++) {
+    const [ax, az] = STREAM_PATH[i]
+    const [bx, bz] = STREAM_PATH[i + 1]
+    const len = Math.hypot(bx - ax, bz - az)
+    const n = Math.ceil(len / 1.5)
+    for (let k = 0; k < n; k++) {
+      const t = k / n
+      pts.push({ x: ax + (bx - ax) * t, z: az + (bz - az) * t, s: s + len * t, level: 0 })
+    }
+    s += len
+  }
+  const [lx, lz] = STREAM_PATH[STREAM_PATH.length - 1]
+  pts.push({ x: lx, z: lz, s, level: 0 })
+  // Water sits a little below both banks and never runs uphill
+  let level = Infinity
+  pts.forEach((p, i) => {
+    const a = pts[Math.max(0, i - 1)]
+    const b = pts[Math.min(pts.length - 1, i + 1)]
+    const len = Math.hypot(b.x - a.x, b.z - a.z) || 1
+    const nx = -(b.z - a.z) / len
+    const nz = (b.x - a.x) / len
+    let low = landscape(p.x, p.z)
+    for (const k of [-6, -3.5, 3.5, 6]) low = Math.min(low, landscape(p.x + nx * k, p.z + nz * k))
+    level = Math.min(level, low - 0.45)
+    p.level = level
+  })
+  // The pond's surface: below the stream's end and the ground around it
+  let pondLevel = level
+  for (let a = 0; a < Math.PI * 2; a += 0.3) {
+    pondLevel = Math.min(pondLevel, landscape(POND.x + Math.cos(a) * POND.r, POND.z + Math.sin(a) * POND.r) - 0.45)
+  }
+  pondLevel = Math.min(pondLevel, landscape(POND.x, POND.z) - 0.45)
+  // The last stretch eases down to the pond's surface so the two meet
+  for (const p of pts) {
+    const t = 1 - smooth(POND.r, POND.r + 8, Math.hypot(p.x - POND.x, p.z - POND.z))
+    p.level += (pondLevel - p.level) * t
+  }
+  return { pts, length: s, pondLevel }
+})()
+
+// Distance to the stream's course and the water level at the nearest point
+export function nearStream(x: number, z: number) {
+  let best = Infinity
+  let level = 0
+  const p = stream.pts
+  for (let i = 0; i < p.length - 1; i++) {
+    const a = p[i]
+    const b = p[i + 1]
+    const dx = b.x - a.x
+    const dz = b.z - a.z
+    const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)))
+    const px = a.x + dx * t
+    const pz = a.z + dz * t
+    const d = (x - px) ** 2 + (z - pz) ** 2
+    if (d < best) {
+      best = d
+      level = a.level + (b.level - a.level) * t
+    }
+  }
+  return { dist: Math.sqrt(best), level }
+}
+
+// Anywhere wet or right on the bank
+export function nearWater(x: number, z: number, margin = 2.5) {
+  if (Math.hypot(x - POND.x, z - POND.z) < POND.r + margin) return true
+  return nearStream(x, z).dist < STREAM_HALF + margin
+}
+
+const smin = (a: number, b: number, k: number) => {
+  const h = Math.max(0, Math.min(1, 0.5 + (0.5 * (b - a)) / k))
+  return b * (1 - h) + a * h - k * h * (1 - h)
+}
+
+// Banks rise at a steady 1 in 3, gentle enough for the van to climb out
+const BANK = 0.33
+const REACH = 16
+
+function natural(x: number, z: number) {
+  let h = landscape(x, z)
+  // Quick reject: the stream and pond only live in this box
+  if (x < -26 - REACH - 12 || x > 36 + REACH || z < -27 - REACH || z > 8 + REACH) return h
+  const ns = nearStream(x, z)
+  if (ns.dist < REACH) {
+    // A flat bed 0.5 m under the water, then a steady bank up to the land
+    const bed = ns.level - 0.5 + Math.max(0, ns.dist - 1.2) * BANK
+    h = smin(h, bed, 0.6)
+  }
+  const dp = Math.hypot(x - POND.x, z - POND.z)
+  if (dp < POND.r + REACH) {
+    const bowl = stream.pondLevel - 0.7 + Math.max(0, dp - POND.r * 0.7) * BANK
+    h = smin(h, bowl, 0.8)
+  }
+  return h
 }
 
 // Road height: the landscape under it, smoothed, kept above the sea and
@@ -174,6 +289,25 @@ export function heightAt(x: number, z: number) {
   return h11 + (at(ix, iz + 1) - h11) * (1 - tx) + (at(ix + 1, iz) - h11) * (1 - tz)
 }
 
+// The footbridge: somewhere along the middle of the stream where both banks
+// stand well above the water, so the arch clears it and the deck stays
+// nearly flat. `yaw` is the way the deck runs (across the flow); `span` is
+// its half-length.
+export const bridge = (() => {
+  const p = stream.pts
+  const span = 10
+  let best = { x: 0, z: 0, yaw: 0, span, clear: -Infinity }
+  for (let i = Math.floor(p.length * 0.25); i < p.length * 0.75; i++) {
+    const a = p[i - 1]
+    const b = p[i + 1]
+    const yaw = Math.atan2(b.x - a.x, b.z - a.z) + Math.PI / 2
+    const ends = [1, -1].map((k) => heightAt(p[i].x + Math.sin(yaw) * span * k, p[i].z + Math.cos(yaw) * span * k))
+    const clear = Math.min(...ends) - p[i].level
+    if (clear > best.clear) best = { x: p[i].x, z: p[i].z, yaw, span, clear }
+  }
+  return best
+})()
+
 // Steepness at a point (0 = flat), for colouring rock vs grass
 export function slopeAt(x: number, z: number) {
   const e = STEP
@@ -187,6 +321,7 @@ export { roadHeightAt }
 // Somewhere on dry land, clear of the road and every place's pad
 export function clearGround(x: number, z: number, roadGap = 9) {
   if (heightAt(x, z) < SEA_LEVEL + 1.4) return false
+  if (nearWater(x, z)) return false
   if (landmarks.some((l) => Math.hypot(x - l.position[0], z - l.position[1]) < l.zone + 4)) return false
   // Keep a clearing in front of each place, where the camera frames it
   if (landmarks.some((l) => Math.hypot(x - l.parking.x, z - l.parking.z) < 26)) return false
@@ -207,7 +342,8 @@ export function grassMask(res: number) {
       const h = heightAt(x, z)
       let m = smooth(SEA_LEVEL + 1.1, SEA_LEVEL + 2.2, h)
       if (m > 0) m *= 1 - smooth(0.5, 0.8, slopeAt(x, z))
-      if (m > 0) m *= smooth(half + 0.6, half + 3, nearestOnRoad(x, z, half + 4).dist)
+      if (m > 0 && nearWater(x, z, 0.6)) m = 0
+      if (m > 0) m *= smooth(half + 0.2, half + 1.6, nearestOnRoad(x, z, half + 4).dist)
       for (const l of landmarks) {
         if (m <= 0) break
         m *= smooth(l.zone * 0.75, l.zone + 2, Math.hypot(x - l.position[0], z - l.position[1]))

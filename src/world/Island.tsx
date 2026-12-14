@@ -1,10 +1,12 @@
 import { RigidBody } from '@react-three/rapier'
 import { useMemo } from 'react'
 import { P } from './palette'
+import Props from './Props'
 import Road from './Road'
 import Terrain, { Mountains } from './Terrain'
 import { LAND_RADIUS, SEA_LEVEL, clearGround, heightAt } from './terrain'
 import Trees from './Trees'
+import Water from './Water'
 
 // Deterministic random so the island looks the same on every visit
 function seeded(seed: number) {
@@ -55,6 +57,8 @@ export default function Island() {
       </mesh>
 
       <Trees />
+      <Water />
+      <Props />
       {rocks.map((r, i) => (
         <Rock key={`r${i}`} position={r.p} scale={r.s} />
       ))}
