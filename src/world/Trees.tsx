@@ -1,10 +1,11 @@
 import { CylinderCollider, RigidBody } from '@react-three/rapier'
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { useGame } from './game'
 import { fogGlsl, leafTexture, paintUniforms, paintedLight } from './paint'
 import { LAND_RADIUS, bridge, clearGround, heightAt, nearWater } from './terrain'
+import { crowns } from './store'
 import { windTime } from './wind'
 
 // Painted trees: each crown is a few overlapping puffs made of many small
@@ -186,6 +187,9 @@ const foliageFragment = /* glsl */ `
   void main() {
     vec4 leaf = texture2D(uLeaf, vUv);
     if (leaf.a < 0.5) discard;
+    // Cards right in front of the camera thin out and vanish, so a crown
+    // between the camera and the van never fills the screen
+    if (vDist < 6.5 && vSeed > (vDist - 3.0) / 3.5) discard;
     vec3 col = paint(normalize(vNormal), normalize(vView), leaf.r) * vTint;
     // A touch of per-card variation, like brush strokes
     col *= 0.93 + vSeed * 0.12;
@@ -335,6 +339,16 @@ export default function Trees() {
     ],
     [high],
   )
+  useEffect(() => {
+    crowns.length = 0
+    SPECIES.forEach((sp, i) => {
+      const reach = Math.max(...sp.puffs.map((p) => Math.hypot(p.x - sp.crown.x, p.y - sp.crown.y, p.z - sp.crown.z) + p.r))
+      for (const t of sets[i]) crowns.push({ x: t.x + sp.crown.x * t.s, y: t.y + sp.crown.y * t.s, z: t.z + sp.crown.z * t.s, r: reach * t.s })
+    })
+    return () => {
+      crowns.length = 0
+    }
+  }, [sets])
   return (
     <>
       {SPECIES.map((sp, i) => (
