@@ -29,7 +29,7 @@ function DayButton() {
       }}
       aria-label={night ? 'Skip to morning' : 'Skip to night'}
       title={night ? 'Skip to morning' : 'Skip to night'}
-      className="cursor-pointer rounded-full px-2 py-0.5 text-base leading-none text-slate-500 transition-colors hover:bg-slate-100"
+      className="cursor-pointer rounded-full px-2 py-0.5 pointer-coarse:px-2.5 pointer-coarse:py-2 text-base leading-none text-slate-500 transition-colors hover:bg-slate-100"
     >
       {night ? '☀' : '☾'}
     </button>
@@ -37,7 +37,7 @@ function DayButton() {
 }
 
 const btn =
-  'pointer-events-auto cursor-pointer rounded-full bg-white/90 px-2.5 py-1.5 text-xs font-semibold text-slate-800 shadow-md backdrop-blur transition hover:bg-white sm:px-3.5 sm:text-sm'
+  'pointer-events-auto inline-flex cursor-pointer items-center justify-center rounded-full pointer-coarse:min-h-10 bg-white/90 px-2.5 py-1.5 text-xs font-semibold text-slate-800 shadow-md backdrop-blur transition hover:bg-white sm:px-3.5 sm:text-sm'
 
 const prNumber = (n: Node) => n.links?.source?.match(/pull\/(\d+)/)?.[1]
 
@@ -230,48 +230,77 @@ function Places({ onClose }: { onClose: () => void }) {
 }
 
 // On-screen joystick for touch screens: up/down drives, left/right steers
+// Shape a stick axis: a small dead zone so a resting thumb doesn't creep,
+// then a gentle curve so small moves steer finely and full tilt is still full
+function shape(v: number, power: number) {
+  const DEAD = 0.12
+  const a = Math.abs(v)
+  if (a < DEAD) return 0
+  return Math.sign(v) * Math.pow((a - DEAD) / (1 - DEAD), power)
+}
+
+// A floating joystick: touch anywhere in the lower-left of the screen and it
+// appears under the thumb; let go and it settles back in the corner. The rest
+// of the screen is for looking around.
 function Joystick() {
   const setTouch = useWorld((s) => s.setTouch)
-  const pad = useRef<HTMLDivElement>(null)
+  const [base, setBase] = useState<{ x: number; y: number } | null>(null)
   const [knob, setKnob] = useState({ x: 0, y: 0 })
   const active = useRef<number | null>(null)
-  const R = 48
+  const centre = useRef({ x: 0, y: 0 })
+  const R = 56
   const move = (e: React.PointerEvent) => {
-    if (active.current !== e.pointerId || !pad.current) return
-    const r = pad.current.getBoundingClientRect()
-    let x = e.clientX - (r.left + r.width / 2)
-    let y = e.clientY - (r.top + r.height / 2)
+    if (active.current !== e.pointerId) return
+    let x = e.clientX - centre.current.x
+    let y = e.clientY - centre.current.y
     const d = Math.hypot(x, y)
     if (d > R) {
       x = (x / d) * R
       y = (y / d) * R
     }
     setKnob({ x, y })
-    setTouch({ throttle: -y / R, steer: -x / R })
+    setTouch({ throttle: shape(-y / R, 1.2), steer: shape(-x / R, 1.6) })
   }
-  const end = () => {
+  const end = (e: React.PointerEvent) => {
+    if (active.current !== e.pointerId) return
     active.current = null
+    setBase(null)
     setKnob({ x: 0, y: 0 })
     setTouch({ throttle: 0, steer: 0 })
   }
+  // Settle back if the joystick goes away mid-drive (chat opened, cruise)
+  useEffect(() => () => setTouch({ throttle: 0, steer: 0 }), [setTouch])
   return (
     <div
-      ref={pad}
       onPointerDown={(e) => {
+        if (active.current !== null) return
         active.current = e.pointerId
-        ;(e.target as HTMLElement).setPointerCapture(e.pointerId)
+        e.currentTarget.setPointerCapture(e.pointerId)
+        // Keep the whole ring on screen
+        const x = Math.max(R + 16, Math.min(window.innerWidth - R - 16, e.clientX))
+        const y = Math.max(R + 16, Math.min(window.innerHeight - R - 16, e.clientY))
+        centre.current = { x, y }
+        setBase({ x, y })
         move(e)
       }}
       onPointerMove={move}
       onPointerUp={end}
       onPointerCancel={end}
       aria-label="Drive joystick"
-      className="pointer-events-auto absolute bottom-6 left-6 h-32 w-32 touch-none rounded-full border-2 border-white/70 bg-white/25 backdrop-blur"
+      className="pointer-events-auto absolute bottom-0 left-0 h-[45%] w-1/2 touch-none select-none"
     >
       <div
-        className="absolute left-1/2 top-1/2 h-14 w-14 rounded-full bg-white/90 shadow-lg"
-        style={{ transform: `translate(calc(-50% + ${knob.x}px), calc(-50% + ${knob.y}px))` }}
-      />
+        className={`fixed h-36 w-36 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/70 backdrop-blur transition-opacity ${
+          base ? 'bg-white/30 opacity-100' : 'bg-white/20 opacity-70'
+        }`}
+        // Under the thumb while held, otherwise resting in the corner
+        style={base ? { left: base.x, top: base.y } : { left: 96, top: 'calc(100% - 96px)' }}
+      >
+        <div
+          className="absolute left-1/2 top-1/2 h-16 w-16 rounded-full bg-white/90 shadow-lg"
+          style={{ transform: `translate(calc(-50% + ${knob.x}px), calc(-50% + ${knob.y}px))` }}
+        />
+      </div>
     </div>
   )
 }
@@ -290,7 +319,7 @@ function Score() {
   // The counters only appear once someone has started playing, so they
   // aren't mistaken for stats about Aditya
   const playing = tokens + bugs + ghosts > 0
-  const toggle = 'cursor-pointer rounded-full px-2 py-0.5 hover:bg-slate-100'
+  const toggle = 'cursor-pointer rounded-full px-2 py-0.5 pointer-coarse:px-2.5 pointer-coarse:py-2 hover:bg-slate-100'
   return (
     <div className="pointer-events-auto flex items-center gap-0.5 rounded-full bg-white/90 py-1 pl-3 pr-1 text-xs font-semibold text-slate-700 shadow-md backdrop-blur sm:text-sm">
       {playing && (
@@ -317,7 +346,7 @@ function Score() {
           }}
           aria-pressed={music}
           aria-label={music ? 'Turn music off' : 'Turn music on'}
-          className={`cursor-pointer rounded-full px-2 py-0.5 text-base leading-none transition-colors ${
+          className={`cursor-pointer rounded-full px-2 py-0.5 pointer-coarse:px-2.5 pointer-coarse:py-2 text-base leading-none transition-colors ${
             music ? 'music-playing bg-[#e8f0e2] text-[#4f7556] ring-1 ring-[#C2A366]' : 'text-slate-400 hover:bg-slate-100'
           }`}
         >
@@ -466,7 +495,7 @@ export default function Hud() {
       {hint && !welcome && !cruise && !chatOpen && !toast && (
         <div className="absolute bottom-44 left-1/2 w-[min(92vw,420px)] -translate-x-1/2 rounded-2xl bg-slate-900/80 px-4 py-3 text-center text-sm text-white shadow-lg sm:bottom-8">
           {touchScreen
-            ? 'Drag the joystick to drive, and drag anywhere else to look around the van.'
+            ? 'Touch the lower left and drag to drive. Drag anywhere else to look around the van.'
             : 'Drive with W A S D or the arrow keys; drag the view (or press C) to look around the van.'}{' '}
           Park next to a
           building to read about it, open <span className="font-semibold">Places</span> to jump straight there, or
