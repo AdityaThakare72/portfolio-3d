@@ -453,7 +453,7 @@ export default function Hud() {
       </div>
 
       <div
-        className={`absolute left-3 top-14 transition-opacity duration-700 sm:left-1/2 sm:top-3.5 sm:-translate-x-1/2 ${
+        className={`absolute left-3 top-14 transition-opacity duration-700 xl:left-1/2 xl:top-3.5 xl:-translate-x-1/2 ${
           cruise ? 'opacity-0 [&_*]:!pointer-events-none' : ''
         }`}
       >
