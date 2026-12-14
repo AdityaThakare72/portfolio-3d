@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useGame } from './game'
 import { FOG } from './paint'
-import { POND, heightAt, stream } from './terrain'
+import { POND, STREAM_HALF, bridge, heightAt, nearStream, stream } from './terrain'
 import { windTime } from './wind'
 
 // The stream, its pond, reeds along the banks and a mossy stone footbridge.
@@ -81,8 +81,9 @@ function waterMaterial(flow: number) {
 // A ribbon along the stream at its water level, a bit wider than the
 // channel so the banks hide its edges
 function streamGeometry() {
-  const p = stream.pts
-  const half = 2.1
+  // Stops at the pond's edge so the two see-through surfaces don't overlap
+  const p = stream.pts.filter((q) => Math.hypot(q.x - POND.x, q.z - POND.z) > POND.r)
+  const half = STREAM_HALF + 0.15
   const pos: number[] = []
   const uv: number[] = []
   const index: number[] = []
@@ -100,7 +101,7 @@ function streamGeometry() {
     }
     if (i > 0) {
       const v = i * 2
-      index.push(v - 2, v, v - 1, v - 1, v, v + 1)
+      index.push(v - 2, v - 1, v, v - 1, v + 1, v)
     }
   })
   const g = new THREE.BufferGeometry()
@@ -257,25 +258,37 @@ function stoneTexture() {
   return t
 }
 
-// Side profile of the arch (along the bridge × up), extruded across it
-const SPAN = 7 // half-length
-const RISE = 1.1
+// Side profile of the arch (along the bridge × up), extruded across it.
+// The deck is a soft hump, level where it meets the ground at each end.
+const SPAN = bridge.span // half-length
 const WIDTH = 3.4
-const deckY = (u: number) => RISE * (1 - (u / SPAN) ** 2)
+// Sits on the lower bank; the arch clears the water by 0.8 m and the deck
+// rises just enough to cover it (gently, the van can't climb steep humps)
+const ENDS = [1, -1].map((k) =>
+  heightAt(bridge.x + Math.sin(bridge.yaw) * SPAN * k, bridge.z + Math.cos(bridge.yaw) * SPAN * k),
+)
+const BASE = Math.min(...ENDS) - 0.05
+const ARCH_R = 2.2
+const ARCH_Y = nearStream(bridge.x, bridge.z).level - BASE + 0.8 - ARCH_R
+const RISE = Math.max(0.5, ARCH_Y + ARCH_R + 0.35)
+const deckY = (u: number) => (RISE * (1 + Math.cos((Math.PI * u) / SPAN))) / 2
 
 function archGeometry() {
   const shape = new THREE.Shape()
-  shape.moveTo(-SPAN, -0.8)
+  // Footings run well down into the banks
+  shape.moveTo(-SPAN, -3)
   shape.lineTo(-SPAN, 0)
-  for (let i = 1; i <= 24; i++) {
-    const u = -SPAN + (i / 24) * SPAN * 2
+  for (let i = 1; i <= 32; i++) {
+    const u = -SPAN + (i / 32) * SPAN * 2
     shape.lineTo(u, deckY(u))
   }
-  shape.lineTo(SPAN, -0.8)
+  shape.lineTo(SPAN, -3)
   // The opening under the arch, where the water runs
-  shape.lineTo(1.7, -0.8)
-  shape.absarc(0, -0.95, 1.7, 0.09, Math.PI - 0.09, false)
-  shape.lineTo(-SPAN, -0.8)
+  shape.lineTo(ARCH_R, -3)
+  shape.lineTo(ARCH_R, ARCH_Y)
+  shape.absarc(0, ARCH_Y, ARCH_R, 0, Math.PI, false)
+  shape.lineTo(-ARCH_R, -3)
+  shape.lineTo(-SPAN, -3)
   const g = new THREE.ExtrudeGeometry(shape, { depth: WIDTH, bevelEnabled: false, curveSegments: 16 })
   g.translate(0, 0, -WIDTH / 2)
   return g
@@ -300,21 +313,10 @@ function parapetGeometry(z: number) {
 
 function Bridge() {
   const { position, yaw, geos, texture } = useMemo(() => {
-    const p = stream.pts
-    const mid = Math.floor(p.length / 2)
-    const a = p[mid - 1]
-    const b = p[mid + 1]
-    const q = p[mid]
-    // The bridge runs across the stream
-    const flow = Math.atan2(b.x - a.x, b.z - a.z)
-    const yaw = flow + Math.PI / 2
-    const ex = Math.sin(yaw) * SPAN
-    const ez = Math.cos(yaw) * SPAN
-    const ground = Math.min(heightAt(q.x + ex, q.z + ez), heightAt(q.x - ex, q.z - ez))
     return {
-      position: [q.x, ground - 0.05, q.z] as [number, number, number],
+      position: [bridge.x, BASE, bridge.z] as [number, number, number],
       // ExtrudeGeometry runs along x; turn it so x points across the stream
-      yaw: yaw - Math.PI / 2,
+      yaw: bridge.yaw - Math.PI / 2,
       geos: { arch: archGeometry(), left: parapetGeometry(-WIDTH / 2 + 0.16), right: parapetGeometry(WIDTH / 2 - 0.16) },
       texture: stoneTexture(),
     }
