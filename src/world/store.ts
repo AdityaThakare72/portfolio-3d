@@ -36,6 +36,12 @@ interface WorldState {
   chatOpen: boolean
   chat: ChatMessage[]
   setChatOpen: (open: boolean) => void
+  // Waiting for Tok's answer (Tok's face shows it thinking)
+  tokThinking: boolean
+  setTokThinking: (on: boolean) => void
+  // The "take a two-minute breather" welcome card, once per visit
+  welcomeOpen: boolean
+  setWelcomeOpen: (open: boolean) => void
   // "Leave a note" form on the island
   noteOpen: boolean
   // Put the car at an exact spot (development tests only)
@@ -64,6 +70,10 @@ export const useWorld = create<WorldState>((set) => ({
   chatOpen: false,
   chat: [],
   setChatOpen: (chatOpen) => set({ chatOpen }),
+  tokThinking: false,
+  setTokThinking: (tokThinking) => set({ tokThinking }),
+  welcomeOpen: false,
+  setWelcomeOpen: (welcomeOpen) => set({ welcomeOpen }),
   noteOpen: false,
   placeCar: null,
   resetCar: false,

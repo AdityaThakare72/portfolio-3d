@@ -4,10 +4,11 @@ import NoteForm from '../components/page/NoteForm'
 import { useNotesEnabled } from '../hooks/notes'
 import { useView } from '../hooks/useView'
 import { BUG_COUNT, TOKEN_COUNT, useGame } from './game'
-import { syncAudio } from './sound'
+import { MUSIC_CREDIT, syncAudio } from './sound'
 import GuideChat from './GuideChat'
 import { landmarkById, landmarks } from './landmarks'
 import { useWorld } from './store'
+import Welcome from './Welcome'
 
 const btn =
   'pointer-events-auto cursor-pointer rounded-full bg-white/90 px-2.5 py-1.5 text-xs font-semibold text-slate-800 shadow-md backdrop-blur transition hover:bg-white sm:px-3.5 sm:text-sm'
@@ -280,19 +281,29 @@ function Score() {
           <span className="mx-1 h-4 w-px bg-slate-200" />
         </>
       )}
-      <button
-        type="button"
-        onClick={() => {
-          useGame.getState().setMusic(!music)
-          syncAudio()
-        }}
-        aria-pressed={music}
-        aria-label={music ? 'Turn music off' : 'Turn music on'}
-        title={music ? 'Music on' : 'Music off'}
-        className={`${toggle} ${music ? '' : 'opacity-50'}`}
-      >
-        🎵
-      </button>
+      <span className="group relative">
+        <button
+          type="button"
+          onClick={() => {
+            useGame.getState().setMusic(!music)
+            syncAudio()
+          }}
+          aria-pressed={music}
+          aria-label={music ? 'Turn music off' : 'Turn music on'}
+          className={`cursor-pointer rounded-full px-2 py-0.5 text-base leading-none transition-colors ${
+            music ? 'music-playing bg-[#e8f0e2] text-[#4f7556] ring-1 ring-[#C2A366]' : 'text-slate-400 hover:bg-slate-100'
+          }`}
+        >
+          ♫
+        </button>
+        {/* Always-there credit for the track */}
+        <span
+          role="tooltip"
+          className="pointer-events-none absolute left-1/2 top-full z-30 mt-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#2F2A24]/90 px-2 py-1 text-[11px] font-medium text-[#FAF5E8] opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+        >
+          {MUSIC_CREDIT.title} — {MUSIC_CREDIT.artist}
+        </span>
+      </span>
       <button
         type="button"
         onClick={() => {
@@ -347,10 +358,13 @@ export default function Hud() {
   const setChatOpen = useWorld((s) => s.setChatOpen)
   const toast = useGame((s) => s.toast)
   const [hint, setHint] = useState(true)
+  const welcome = useWorld((s) => s.welcomeOpen)
   const touchScreen = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
 
-  // Hide the hint once they start driving
+  // Hide the hint once they start driving (counting from when the welcome
+  // card is gone)
   useEffect(() => {
+    if (welcome) return
     const off = () => setHint(false)
     window.addEventListener('keydown', off, { once: true })
     const unsub = useWorld.subscribe((s) => {
@@ -362,7 +376,7 @@ export default function Hud() {
       unsub()
       clearTimeout(t)
     }
-  }, [])
+  }, [welcome])
 
   return (
     <div className="pointer-events-none fixed inset-0 z-10 select-none">
@@ -386,7 +400,7 @@ export default function Hud() {
           <button
             type="button"
             onClick={() => setChatOpen(!chatOpen)}
-            className={`${btn} !bg-violet-600 !text-white hover:!bg-violet-500`}
+            className={`${btn} !bg-[#6E9475] !text-[#FAF5E8] hover:!bg-[#5f8466]`}
           >
             <span className="sm:hidden">Tok</span>
             <span className="hidden sm:inline">Ask Tok</span>
@@ -405,9 +419,9 @@ export default function Hud() {
       </div>
       <Toast />
 
-      {!(touchScreen && chatOpen) && <InfoCard />}
+      {!welcome && !(touchScreen && chatOpen) && <InfoCard />}
 
-      {hint && !chatOpen && !toast && (
+      {hint && !welcome && !chatOpen && !toast && (
         <div className="absolute bottom-44 left-1/2 w-[min(92vw,420px)] -translate-x-1/2 rounded-2xl bg-slate-900/80 px-4 py-3 text-center text-sm text-white shadow-lg sm:bottom-8">
           {touchScreen
             ? 'Drag the joystick to drive, and drag anywhere else to look around the van.'
@@ -415,14 +429,15 @@ export default function Hud() {
           Park next to a
           building to read about it, open <span className="font-semibold">Places</span> to jump straight there, or
           ask <span className="font-semibold">Tok</span>, the little robot, anything about Aditya. Gold coins and bugs along
-          the way are a small game. Tap 🎵 for calm music.
+          the way are a small game. Tap ♫ for calm music.
         </div>
       )}
 
-      {touchScreen && !chatOpen && <Joystick />}
+      {touchScreen && !chatOpen && !welcome && <Joystick />}
       <GuideChat />
       {places && <Places onClose={() => setPlaces(false)} />}
       <NoteModal />
+      <Welcome />
     </div>
   )
 }

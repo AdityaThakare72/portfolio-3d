@@ -54,3 +54,22 @@ html.graph-mode body {
 @media (prefers-reduced-motion: reduce) {
   .island-loader > div { animation: none; width: 100%; opacity: 0.6; }
 }
+
+/* Island music button: a slow warm glow while the music plays */
+@keyframes music-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(194, 163, 102, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(194, 163, 102, 0.28);
+  }
+}
+.music-playing {
+  animation: music-glow 2.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .music-playing {
+    animation: none;
+  }
+}

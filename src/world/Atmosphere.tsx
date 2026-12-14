@@ -3,11 +3,12 @@ import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useGame } from './game'
 import { roverPose } from './store'
+import { FOG } from './paint'
 import { SKY, SUN } from './palette'
 
-// Golden-hour mood: a warm low sun, a gradient sky with a soft sun glow,
-// fog the color of the horizon, and slow clouds. Cheap: one big sphere,
-// two lights and a handful of low-poly cloud puffs.
+// Golden-hour mood: a warm low sun with a sky-blue fill, a gradient sky with
+// a soft sun glow, exponential fog the colour of the horizon, and slow
+// clouds. Cheap: one big sphere, two lights and a handful of cloud puffs.
 
 const SUN_DIR = new THREE.Vector3(...SUN).normalize()
 
@@ -126,15 +127,16 @@ export default function Atmosphere() {
   return (
     <>
       <color attach="background" args={[SKY.horizon]} />
-      <fog attach="fog" args={[SKY.fog, 80, 300]} />
-      <hemisphereLight args={['#dbe9ff', '#8bb56a', 0.75]} />
+      <fogExp2 attach="fog" args={[SKY.fog, FOG.density]} />
+      {/* Sky-blue fill from above, warm grass bounce from below */}
+      <hemisphereLight args={['#b8d8e8', '#8bb56a', 0.85]} />
       <ambientLight intensity={0.15} color="#ffe9d6" />
       <SunFollow offset={sunPos} />
       <directionalLight
         name="sun"
         position={[sunPos.x, sunPos.y, sunPos.z]}
-        intensity={2.1}
-        color="#ffe2bd"
+        intensity={2.2}
+        color="#fff2d6"
         castShadow={high}
         shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-70}

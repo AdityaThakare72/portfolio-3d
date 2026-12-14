@@ -11,6 +11,7 @@ import Hud from './Hud'
 import Island from './Island'
 import Landmarks from './Landmarks'
 import Life from './Life'
+import Animals from './Animals'
 import { B } from './buildings/kit'
 import { landmarkById } from './landmarks'
 import { heightAt } from './terrain'
@@ -142,6 +143,7 @@ export default function WorldView() {
           <Guide />
           <Collectibles />
           <Life />
+          <Animals />
         </Suspense>
       </Canvas>
       {/* Soft vignette: draws the eye to the middle, costs nothing */}
