@@ -1,6 +1,7 @@
 import { RigidBody } from '@react-three/rapier'
 import { useMemo } from 'react'
 import { P } from './palette'
+import Props from './Props'
 import Road from './Road'
 import Terrain, { Mountains } from './Terrain'
 import { LAND_RADIUS, SEA_LEVEL, clearGround, heightAt } from './terrain'
@@ -57,6 +58,7 @@ export default function Island() {
 
       <Trees />
       <Water />
+      <Props />
       {rocks.map((r, i) => (
         <Rock key={`r${i}`} position={r.p} scale={r.s} />
       ))}
