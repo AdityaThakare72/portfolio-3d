@@ -89,3 +89,7 @@ if (import.meta.env.DEV && typeof window !== 'undefined') {
   w.__roverPose = roverPose
   w.__placeCar = (x, z, yaw) => useWorld.setState({ placeCar: { x, z, yaw } })
 }
+
+// Tree crowns as rough spheres, filled in by Trees.tsx, so the camera can
+// keep out of the leaves when it swings round the van
+export const crowns: { x: number; y: number; z: number; r: number }[] = []

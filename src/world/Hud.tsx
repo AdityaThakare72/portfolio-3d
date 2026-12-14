@@ -409,7 +409,10 @@ export default function Hud() {
 
       {hint && !chatOpen && !toast && (
         <div className="absolute bottom-44 left-1/2 w-[min(92vw,420px)] -translate-x-1/2 rounded-2xl bg-slate-900/80 px-4 py-3 text-center text-sm text-white shadow-lg sm:bottom-8">
-          {touchScreen ? 'Drag the joystick to drive.' : 'Drive with W A S D or the arrow keys.'} Park next to a
+          {touchScreen
+            ? 'Drag the joystick to drive, and drag anywhere else to look around the van.'
+            : 'Drive with W A S D or the arrow keys; drag the view (or press C) to look around the van.'}{' '}
+          Park next to a
           building to read about it, open <span className="font-semibold">Places</span> to jump straight there, or
           ask <span className="font-semibold">Tok</span>, the little robot, anything about Aditya. Gold coins and bugs along
           the way are a small game. Tap 🎵 for calm music.

@@ -412,6 +412,10 @@ page.
   it runs when chased, and catching it removes the claim.
 - **Robot mode:** park the van for a second and it unfolds into the
   Explorer robot, holding a lantern and waving.
+- **Looking around:** drag the view (mouse, or a finger away from the
+  joystick) to swing the camera round the van; C flips to its front.
+  Parked away from a place, the camera drifts round to the front by
+  itself, and driving off brings it back behind (`orbit` in `Rover.tsx`).
 
 The score pill at the top shows progress. Progress is saved in the
 visitor's own browser only. Sound is off by default (speaker button in the

@@ -7,7 +7,7 @@ import { useGame } from './game'
 import { nearestOnRoad, roadAt } from './roadPath'
 import { roverAudio, sfx } from './sound'
 import { SEA_LEVEL, heightAt } from './terrain'
-import { roverPose, useWorld } from './store'
+import { crowns, roverPose, useWorld } from './store'
 import Van from './Van'
 
 const MAX_FORWARD = 15
@@ -51,6 +51,61 @@ function useKeyboard() {
   }, [])
 }
 
+// Looking around the van: drag the view (mouse, or a finger away from the
+// joystick) to swing the camera round it, or press C to see its front.
+// `angle` 0 is behind the van, π is in front of it.
+const orbit = { angle: 0, target: 0, dragging: false, userSet: false }
+const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
+const FRONT = Math.PI - 0.45 // a three-quarter view of the front
+
+function useOrbitControls() {
+  const el = useThree((s) => s.gl.domElement)
+  useEffect(() => {
+    let lastX = 0
+    let id: number | null = null
+    el.style.touchAction = 'none'
+    const down = (e: PointerEvent) => {
+      if (id !== null || (e.pointerType === 'mouse' && e.button !== 0)) return
+      id = e.pointerId
+      lastX = e.clientX
+    }
+    const move = (e: PointerEvent) => {
+      if (e.pointerId !== id) return
+      const dx = e.clientX - lastX
+      if (!orbit.dragging && Math.abs(dx) < 4) return
+      if (!orbit.dragging) orbit.target = orbit.angle
+      orbit.dragging = true
+      orbit.userSet = true
+      lastX = e.clientX
+      orbit.target -= dx * (e.pointerType === 'mouse' ? 0.006 : 0.009)
+    }
+    const up = (e: PointerEvent) => {
+      if (e.pointerId !== id) return
+      id = null
+      orbit.dragging = false
+    }
+    const key = (e: KeyboardEvent) => {
+      if (e.code !== 'KeyC' || (e.target as HTMLElement)?.closest('input, textarea')) return
+      orbit.userSet = true
+      orbit.target = Math.abs(wrapAngle(orbit.angle)) > Math.PI / 2 ? 0 : FRONT
+    }
+    el.addEventListener('pointerdown', down)
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+    window.addEventListener('keydown', key)
+    return () => {
+      el.removeEventListener('pointerdown', down)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+      window.removeEventListener('keydown', key)
+      orbit.angle = orbit.target = 0
+      orbit.dragging = orbit.userSet = false
+    }
+  }, [el])
+}
+
 // Where the rover parks when jumping to a landmark: on its path, just
 // outside the building, facing it
 function parkingSpot(id: string) {
@@ -81,7 +136,33 @@ const flightFrom = new THREE.Vector3()
 const flightLook = new THREE.Vector3()
 const showLook = new THREE.Vector3()
 const look = new THREE.Vector3()
+const vanHead = new THREE.Vector3()
 // Never let the camera dip into a hill
+// Pull the camera in towards the van if a tree crown is between them, so
+// swinging round (or driving through a wood) never puts it in the leaves
+const fromVan = new THREE.Vector3()
+function keepOutOfTrees(van: THREE.Vector3, cam: THREE.Vector3) {
+  fromVan.subVectors(cam, van)
+  const len = fromVan.length()
+  if (len < 0.01) return
+  fromVan.divideScalar(len)
+  let reach = len
+  for (const c of crowns) {
+    // Quick skip for crowns nowhere near the line
+    if (Math.abs(c.x - van.x) > len + c.r || Math.abs(c.z - van.z) > len + c.r) continue
+    const ox = c.x - van.x
+    const oy = c.y - van.y
+    const oz = c.z - van.z
+    const along = ox * fromVan.x + oy * fromVan.y + oz * fromVan.z
+    const off2 = ox * ox + oy * oy + oz * oz - along * along
+    const r = c.r + 0.4
+    if (off2 > r * r) continue
+    const enter = along - Math.sqrt(r * r - off2)
+    if (enter > 0 && enter < reach) reach = enter
+  }
+  if (reach < len) cam.copy(van).addScaledVector(fromVan, Math.max(4, reach))
+}
+
 function keepAboveGround(p: THREE.Vector3) {
   const min = heightAt(p.x, p.z) + 1.6
   if (p.y < min) p.y = min
@@ -139,6 +220,7 @@ function Dust({ speed }: { speed: React.RefObject<number> }) {
 
 export default function Rover() {
   useKeyboard()
+  useOrbitControls()
   const body = useRef<RapierRigidBody>(null)
   const spin = useRef(0)
   const steerRef = useRef(0)
@@ -147,6 +229,8 @@ export default function Rover() {
   const narrow = useThree((s) => s.size.width < 640)
   // 0 = normal follow camera, 1 = framing the place you're parked at
   const show = useRef(0)
+  // Seconds the van has been standing still
+  const stillFor = useRef(0)
   const lookInit = useRef(false)
   // A gentle camera flight after jumping to a place (instead of a cut)
   const flight = useRef<{ from: THREE.Vector3; fromLook: THREE.Vector3; t: number } | null>(null)
@@ -277,17 +361,40 @@ export default function Rover() {
       if (near) sfx.arrive()
     }
 
-    // Follow camera: behind and above, pulled back further on phones
-    const dist = narrow ? 13 : 10
-    const height = narrow ? 7.5 : 5.5
-    tmp.set(t.x - fx * dist, t.y + height, t.z - fz * dist)
-    lookTarget.set(t.x + fx * 2, t.y + 1.2, t.z + fz * 2)
+    // Where the camera sits around the van. Driving off brings it back
+    // behind; standing still for a moment away from the places, it drifts
+    // round to the front so you can see the van (and the robot wave)
+    stillFor.current = Math.abs(newSpeed) < 0.4 ? stillFor.current + dt : 0
+    if (!orbit.dragging) {
+      if (Math.abs(newSpeed) > 2) {
+        orbit.target = 0
+        orbit.userSet = false
+      } else if (!orbit.userSet && !near && stillFor.current > 2.5 && !useGame.getState().reducedMotion) {
+        orbit.target = FRONT
+      }
+    }
+    const orbitRate = orbit.dragging ? 14 : Math.abs(newSpeed) > 2 ? 2.5 : 0.9
+    orbit.angle = wrapAngle(orbit.angle + wrapAngle(orbit.target - orbit.angle) * (1 - Math.exp(-dt * orbitRate)))
+    if (!orbit.dragging) orbit.target = orbit.angle + wrapAngle(orbit.target - orbit.angle)
+    // 0 behind the van .. 1 in front of it
+    const front = (1 - Math.cos(orbit.angle)) / 2
+    const ox = Math.sin(yaw + orbit.angle)
+    const oz = Math.cos(yaw + orbit.angle)
+
+    // Follow camera: behind and above, pulled back further on phones; a
+    // little closer and lower when looking at the van from the front
+    const dist = (narrow ? 13 : 10) * (1 - 0.3 * front)
+    const height = (narrow ? 7.5 : 5.5) * (1 - 0.4 * front)
+    tmp.set(t.x - ox * dist, t.y + height, t.z - oz * dist)
+    const ahead = 2 * (1 - front)
+    lookTarget.set(t.x + ox * ahead, t.y + 1.2 + front * 0.6, t.z + oz * ahead)
 
     // Parked (or slow) at a tall or wide place: pull back and frame the
     // whole building; driving off blends back to the follow camera
     const place = near ? landmarkById.get(near) : undefined
     const frame = place?.view
-    const wantShow = frame && Math.abs(newSpeed) < 4 ? 1 : 0
+    // (not while you're looking round the van yourself)
+    const wantShow = frame && Math.abs(newSpeed) < 4 && front < 0.15 ? 1 : 0
     show.current += (wantShow - show.current) * (1 - Math.exp(-dt * (wantShow ? 1.5 : 4)))
     if (frame && place && show.current > 0.001) {
       const back = frame.back * (narrow ? 1.25 : 1)
@@ -296,6 +403,9 @@ export default function Rover() {
       tmp.lerp(showPos, show.current)
       lookTarget.lerp(showLook, show.current)
     }
+
+    vanHead.set(t.x, t.y + 1.5, t.z)
+    keepOutOfTrees(vanHead, tmp)
 
     const f = flight.current
     if (f) {
