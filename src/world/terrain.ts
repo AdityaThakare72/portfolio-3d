@@ -86,7 +86,8 @@ const STREAM_PATH: [number, number][] = [
   [-26, 0],
 ]
 export const POND = { x: -33, z: 0, r: 8 }
-const STREAM_HALF = 1.5
+// Half-width of the water at the surface (where the bank meets it)
+export const STREAM_HALF = 1.2 + 0.5 / 0.33
 
 export const stream = (() => {
   // Fine samples along the course, each with its arc length
@@ -105,18 +106,31 @@ export const stream = (() => {
   }
   const [lx, lz] = STREAM_PATH[STREAM_PATH.length - 1]
   pts.push({ x: lx, z: lz, s, level: 0 })
-  // Water sits a little below the banks and never runs uphill
+  // Water sits a little below both banks and never runs uphill
   let level = Infinity
-  for (const p of pts) {
-    level = Math.min(level, landscape(p.x, p.z) - 0.45)
+  pts.forEach((p, i) => {
+    const a = pts[Math.max(0, i - 1)]
+    const b = pts[Math.min(pts.length - 1, i + 1)]
+    const len = Math.hypot(b.x - a.x, b.z - a.z) || 1
+    const nx = -(b.z - a.z) / len
+    const nz = (b.x - a.x) / len
+    let low = landscape(p.x, p.z)
+    for (const k of [-6, -3.5, 3.5, 6]) low = Math.min(low, landscape(p.x + nx * k, p.z + nz * k))
+    level = Math.min(level, low - 0.45)
     p.level = level
-  }
+  })
   // The pond's surface: below the stream's end and the ground around it
   let pondLevel = level
   for (let a = 0; a < Math.PI * 2; a += 0.3) {
     pondLevel = Math.min(pondLevel, landscape(POND.x + Math.cos(a) * POND.r, POND.z + Math.sin(a) * POND.r) - 0.45)
   }
-  return { pts, length: s, pondLevel: Math.min(pondLevel, landscape(POND.x, POND.z) - 0.45) }
+  pondLevel = Math.min(pondLevel, landscape(POND.x, POND.z) - 0.45)
+  // The last stretch eases down to the pond's surface so the two meet
+  for (const p of pts) {
+    const t = 1 - smooth(POND.r, POND.r + 8, Math.hypot(p.x - POND.x, p.z - POND.z))
+    p.level += (pondLevel - p.level) * t
+  }
+  return { pts, length: s, pondLevel }
 })()
 
 // Distance to the stream's course and the water level at the nearest point
@@ -152,19 +166,23 @@ const smin = (a: number, b: number, k: number) => {
   return b * (1 - h) + a * h - k * h * (1 - h)
 }
 
+// Banks rise at a steady 1 in 3, gentle enough for the van to climb out
+const BANK = 0.33
+const REACH = 16
+
 function natural(x: number, z: number) {
   let h = landscape(x, z)
   // Quick reject: the stream and pond only live in this box
-  if (x < -45 || x > 42 || z < -33 || z > 12) return h
+  if (x < -26 - REACH - 12 || x > 36 + REACH || z < -27 - REACH || z > 8 + REACH) return h
   const ns = nearStream(x, z)
-  if (ns.dist < 7) {
-    // A soft channel: 0.6 m below the water in the middle, rising to the banks
-    const bed = ns.level - 0.6 + Math.pow(Math.max(0, ns.dist - 0.4) / 3.2, 2) * 2.2
+  if (ns.dist < REACH) {
+    // A flat bed 0.5 m under the water, then a steady bank up to the land
+    const bed = ns.level - 0.5 + Math.max(0, ns.dist - 1.2) * BANK
     h = smin(h, bed, 0.6)
   }
   const dp = Math.hypot(x - POND.x, z - POND.z)
-  if (dp < POND.r + 6) {
-    const bowl = stream.pondLevel - 0.9 + Math.pow(Math.max(0, dp - POND.r * 0.55) / (POND.r * 0.6), 2) * 1.6
+  if (dp < POND.r + REACH) {
+    const bowl = stream.pondLevel - 0.7 + Math.max(0, dp - POND.r * 0.7) * BANK
     h = smin(h, bowl, 0.8)
   }
   return h
@@ -270,6 +288,25 @@ export function heightAt(x: number, z: number) {
   const h11 = at(ix + 1, iz + 1)
   return h11 + (at(ix, iz + 1) - h11) * (1 - tx) + (at(ix + 1, iz) - h11) * (1 - tz)
 }
+
+// The footbridge: somewhere along the middle of the stream where both banks
+// stand well above the water, so the arch clears it and the deck stays
+// nearly flat. `yaw` is the way the deck runs (across the flow); `span` is
+// its half-length.
+export const bridge = (() => {
+  const p = stream.pts
+  const span = 10
+  let best = { x: 0, z: 0, yaw: 0, span, clear: -Infinity }
+  for (let i = Math.floor(p.length * 0.25); i < p.length * 0.75; i++) {
+    const a = p[i - 1]
+    const b = p[i + 1]
+    const yaw = Math.atan2(b.x - a.x, b.z - a.z) + Math.PI / 2
+    const ends = [1, -1].map((k) => heightAt(p[i].x + Math.sin(yaw) * span * k, p[i].z + Math.cos(yaw) * span * k))
+    const clear = Math.min(...ends) - p[i].level
+    if (clear > best.clear) best = { x: p[i].x, z: p[i].z, yaw, span, clear }
+  }
+  return best
+})()
 
 // Steepness at a point (0 = flat), for colouring rock vs grass
 export function slopeAt(x: number, z: number) {
