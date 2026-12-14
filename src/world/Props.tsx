@@ -1,8 +1,11 @@
 import { RoundedBox } from '@react-three/drei'
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier'
+import { useFrame } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { day, glowAtNight } from './daylight'
 import { useGame } from './game'
+import { heightAt } from './terrain'
 import { fences, lamps, mailbox, milestones, signposts, walls, type Run } from './propsLayout'
 
 // Roadside props along the lane: split-rail fences, dry-stone walls, brass
@@ -356,6 +359,40 @@ function lampParts() {
   return { base, post, arm, glass, cap, glow: new Float32Array(glow) }
 }
 
+// Warm pools of light on the ground under each lamp, shown after dusk. Each
+// is a small grid draped over the terrain, all merged into one mesh.
+function poolGeometry() {
+  const N = 4
+  const R = 3.4
+  const pos: number[] = []
+  const uv: number[] = []
+  const index: number[] = []
+  for (const l of lamps) {
+    const cx = l.x + Math.sin(l.yaw) * 1.2
+    const cz = l.z + Math.cos(l.yaw) * 1.2
+    const start = pos.length / 3
+    for (let j = 0; j <= N; j++) {
+      for (let i = 0; i <= N; i++) {
+        const x = cx + (i / N - 0.5) * 2 * R
+        const z = cz + (j / N - 0.5) * 2 * R
+        pos.push(x, heightAt(x, z) + 0.07, z)
+        uv.push(i / N, j / N)
+      }
+    }
+    for (let j = 0; j < N; j++) {
+      for (let i = 0; i < N; i++) {
+        const a = start + j * (N + 1) + i
+        index.push(a, a + N + 1, a + 1, a + 1, a + N + 1, a + N + 2)
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  g.setIndex(index)
+  return g
+}
+
 // ---------------------------------------------------------------------------
 
 export default function Props() {
@@ -367,6 +404,8 @@ export default function Props() {
     const stone = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, flatShading: true })
     const moss = new THREE.MeshStandardMaterial({ color: MOSS, roughness: 1 })
     const lampGlass = new THREE.MeshStandardMaterial({ color: '#ffe3a3', emissive: '#ffc766', emissiveIntensity: 1.2 })
+    glowAtNight(lampGlass, 1.2, 3.2)
+    const glowMap = glowTexture()
     return {
       fence: fenceParts(fences),
       wall: wallParts(walls),
@@ -384,15 +423,37 @@ export default function Props() {
       },
       mats: { wood, woodDark, brass, stone, moss, lampGlass },
       glowMat: new THREE.PointsMaterial({
-        map: glowTexture(),
+        map: glowMap,
         size: 1.3,
         transparent: true,
         opacity: 0.7,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
       }),
+      pool: poolGeometry(),
+      poolMat: new THREE.MeshBasicMaterial({
+        map: glowMap,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        polygonOffset: true,
+        polygonOffsetFactor: -4,
+        polygonOffsetUnits: -4,
+      }),
     }
   }, [])
+  const glowPoints = useRef<THREE.Points>(null)
+  const pool = useRef<THREE.Mesh>(null)
+  useFrame(() => {
+    const n = day.night
+    // Halos swell after dark; on Low they only appear at night
+    parts.glowMat.opacity = 0.7 * (1 - n) + 0.95 * n
+    parts.glowMat.size = 1.3 + n * 1.5
+    if (glowPoints.current) glowPoints.current.visible = high || n > 0.15
+    parts.poolMat.opacity = Math.max(0, n - 0.2) * 0.75
+    if (pool.current) pool.current.visible = n > 0.2
+  })
   const { fence, wall, lamp, geo, mats } = parts
 
   // Fence sections and wall segments you bump into, lamp and mailbox posts
@@ -431,13 +492,12 @@ export default function Props() {
       <Instanced geometry={geo.lampArm} material={mats.brass} matrices={lamp.arm} />
       <Instanced geometry={geo.lampGlass} material={mats.lampGlass} matrices={lamp.glass} />
       <Instanced geometry={geo.lampCap} material={mats.brass} matrices={lamp.cap} />
-      {high && (
-        <points material={parts.glowMat}>
-          <bufferGeometry>
-            <bufferAttribute attach="attributes-position" args={[lamp.glow, 3]} />
-          </bufferGeometry>
-        </points>
-      )}
+      <points ref={glowPoints} material={parts.glowMat}>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[lamp.glow, 3]} />
+        </bufferGeometry>
+      </points>
+      <mesh ref={pool} geometry={parts.pool} material={parts.poolMat} renderOrder={2} visible={false} />
 
       {milestones.map((m, i) => (
         <Milestone key={i} m={m} />
