@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { useGame } from './game'
 import { fogGlsl, leafTexture, paintUniforms, paintedLight } from './paint'
-import { LAND_RADIUS, clearGround, heightAt, nearWater } from './terrain'
+import { LAND_RADIUS, bridge, clearGround, heightAt, nearWater } from './terrain'
 import { windTime } from './wind'
 
 // Painted trees: each crown is a few overlapping puffs made of many small
@@ -224,7 +224,9 @@ function placeTrees(count: number, seed: number, minGap: number, groveBias: numb
     const x = Math.cos(a) * r
     const z = Math.sin(a) * r
     if (groveNoise(x, z) < groveBias && rand() > 0.12) continue
-    if (!clearGround(x, z) || nearWater(x, z, 7)) continue
+    if (!clearGround(x, z) || nearWater(x, z, 5)) continue
+    // Keep the bridge approaches open
+    if (Math.hypot(x - bridge.x, z - bridge.z) < bridge.span + 7) continue
     if (out.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < minGap * minGap)) continue
     const tint = new THREE.Color().setHSL(0.0, 0.0, 1)
     // Gentle per-tree colour drift: a little warmer or cooler, lighter or darker
