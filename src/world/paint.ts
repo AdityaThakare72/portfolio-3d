@@ -7,8 +7,17 @@ import { SKY, SUN } from './palette'
 
 export const SUN_DIRECTION = new THREE.Vector3(...SUN).normalize()
 
-// Fog values must match <fog> in Atmosphere.tsx
-export const FOG = { color: new THREE.Color(SKY.fog), near: 80, far: 300 }
+// Fog values must match <fogExp2> in Atmosphere.tsx. Exponential fog: clear
+// close by, then a soft deepening haze (about 25% at 100 m, 70% at 200 m)
+export const FOG = { color: new THREE.Color(SKY.fog), density: 0.0054 }
+
+// The same curve as three.js FogExp2, for the custom shaders
+export const fogFactor = /* glsl */ `
+  float fogAmount(float dist, float density) {
+    float k = dist * density;
+    return 1.0 - exp(-k * k);
+  }
+`
 
 // A cluster of soft leaf blobs on transparent ground, white so the shader
 // can colour it. Edges are dabbed darker so cards read as painted clumps.
@@ -65,10 +74,10 @@ export const paintedLight = /* glsl */ `
 
 export const fogGlsl = /* glsl */ `
   uniform vec3 uFogColor;
-  uniform float uFogNear;
-  uniform float uFogFar;
+  uniform float uFogDensity;
+  ${fogFactor}
   vec3 applyFog(vec3 col, float dist) {
-    return mix(col, uFogColor, smoothstep(uFogNear, uFogFar, dist));
+    return mix(col, uFogColor, fogAmount(dist, uFogDensity));
   }
 `
 
@@ -80,7 +89,6 @@ export function paintUniforms(tones: { light: string; mid: string; shadow: strin
     uShadow: { value: new THREE.Color(tones.shadow) },
     uRim: { value: new THREE.Color(tones.rim ?? '#ffd58a') },
     uFogColor: { value: FOG.color },
-    uFogNear: { value: FOG.near },
-    uFogFar: { value: FOG.far },
+    uFogDensity: { value: FOG.density },
   }
 }

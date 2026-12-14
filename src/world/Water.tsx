@@ -2,7 +2,7 @@ import { RigidBody } from '@react-three/rapier'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useGame } from './game'
-import { FOG } from './paint'
+import { FOG, fogFactor } from './paint'
 import { POND, STREAM_HALF, bridge, heightAt, nearStream, stream } from './terrain'
 import { windTime } from './wind'
 
@@ -37,8 +37,8 @@ const waterFragment = /* glsl */ `
   uniform vec3 uDeep;
   uniform vec3 uShallow;
   uniform vec3 uFogColor;
-  uniform float uFogNear;
-  uniform float uFogFar;
+  uniform float uFogDensity;
+  ${fogFactor}
   varying vec2 vUv;
   varying vec3 vWorld;
   varying float vDist;
@@ -53,7 +53,7 @@ const waterFragment = /* glsl */ `
     col += vec3(0.85, 0.95, 0.9) * glint * 0.22;
     // Pale foam where it meets the bank
     col = mix(col, vec3(0.93, 0.96, 0.9), smoothstep(0.82, 0.98, edge) * 0.55);
-    col = mix(col, uFogColor, smoothstep(uFogNear, uFogFar, vDist));
+    col = mix(col, uFogColor, fogAmount(vDist, uFogDensity));
     gl_FragColor = vec4(col, 0.9);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -72,8 +72,7 @@ function waterMaterial(flow: number) {
       uDeep: { value: new THREE.Color('#4f8f93') },
       uShallow: { value: new THREE.Color('#8cc3b4') },
       uFogColor: { value: FOG.color },
-      uFogNear: { value: FOG.near },
-      uFogFar: { value: FOG.far },
+      uFogDensity: { value: FOG.density },
     },
   })
 }

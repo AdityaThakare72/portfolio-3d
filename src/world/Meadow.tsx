@@ -2,7 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import { useGame } from './game'
-import { FOG, SUN_DIRECTION } from './paint'
+import { FOG, fogFactor, SUN_DIRECTION } from './paint'
 import { GRID, WORLD_SIZE, grassMask, heights } from './terrain'
 import { roverPose } from './store'
 import { windTime } from './wind'
@@ -221,8 +221,8 @@ const fragment = /* glsl */ `
   uniform vec3 uTip;
   uniform vec3 uTipWarm;
   uniform vec3 uFogColor;
-  uniform float uFogNear;
-  uniform float uFogFar;
+  uniform float uFogDensity;
+  ${fogFactor}
   uniform float uSunUp;
   #ifdef FLOWER
     varying float vPart;
@@ -254,7 +254,7 @@ const fragment = /* glsl */ `
         col = vPart > 1.5 ? vec3(1.0, 0.8, 0.3) : petal;
       }
     #endif
-    col = mix(col, uFogColor, smoothstep(uFogNear, uFogFar, vDist));
+    col = mix(col, uFogColor, fogAmount(vDist, uFogDensity));
     gl_FragColor = vec4(col, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -292,8 +292,7 @@ function meadowMaterial(
       // Overall brightness from how high the sun is
       uSunUp: { value: 0.92 + SUN_DIRECTION.y * 0.15 },
       uFogColor: { value: FOG.color },
-      uFogNear: { value: FOG.near },
-      uFogFar: { value: FOG.far },
+      uFogDensity: { value: FOG.density },
     },
   })
 }
