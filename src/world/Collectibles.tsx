@@ -9,7 +9,7 @@ import { LAND_RADIUS, SEA_LEVEL, heightAt } from './terrain'
 import { P } from './palette'
 import { useHideBehindCamera } from './hideBehindCamera'
 import { sfx } from './sound'
-import { roverPose } from './store'
+import { roverPose, useWorld } from './store'
 
 const near = (x: number, z: number, r: number) => Math.hypot(roverPose.x - x, roverPose.z - z) < r
 
@@ -272,6 +272,9 @@ function Ghost() {
 }
 
 export default function Collectibles() {
+  // The little game steps aside while the van cruises
+  const cruise = useWorld((s) => s.cruise)
+  if (cruise) return null
   return (
     <>
       <Tokens />

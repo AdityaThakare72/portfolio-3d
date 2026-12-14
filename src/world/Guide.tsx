@@ -268,6 +268,7 @@ export default function Guide() {
   const chatOpen = useWorld((s) => s.chatOpen)
   const thinking = useWorld((s) => s.tokThinking)
   const welcome = useWorld((s) => s.welcomeOpen)
+  const cruise = useWorld((s) => s.cruise)
   const chatLength = useWorld((s) => s.chat.length)
   const lastIsTok = useWorld((s) => s.chat.length > 0 && s.chat[s.chat.length - 1].role === 'tok')
   const talked = chatLength > 0
@@ -482,7 +483,7 @@ export default function Guide() {
         <meshBasicMaterial colorWrite={false} depthWrite={false} />
       </mesh>
 
-      {greeting && !welcome && !talked && !chatOpen && !noteOpen && !placesOpen && (
+      {greeting && !welcome && !cruise && !talked && !chatOpen && !noteOpen && !placesOpen && (
         <Html position={[0, 1.15, 0]} center distanceFactor={14} zIndexRange={[11, 0]}>
           <button
             type="button"

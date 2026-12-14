@@ -394,6 +394,12 @@ Merging a PR (`prStatus: 'merged'`) docks its boat automatically.
   thinking, happy). The chat panel is `GuideChat.tsx`.
 - `Welcome.tsx` — the "take a two-minute breather" card shown once per
   visit when the island opens.
+- `cruise.ts` — Cruise mode's autopilot (follows the road loop, slows on
+  bends and near places) and its film camera (`SHOTS`: chase, low side,
+  drone, front; how long each is held and how long the blend takes).
+- `CruiseUi.tsx` — starting and stopping Cruise: the button, the start
+  on its own after `IDLE` seconds without input (once per visit, never
+  with music), any key/click/touch to stop, and the place cards.
 - `sound.ts` — wind, waves and effects (made in code) and the music. The
   track is `public/audio/irish-waltz.mp3` ("Irish Waltz" by Pufino,
   freetouse.com); its volume and fade times are `MUSIC_VOLUME`, `FADE_IN`

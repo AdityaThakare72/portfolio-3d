@@ -174,6 +174,25 @@ const MUSIC_VOLUME = 0.24
 const FADE_IN = 1.8
 const FADE_OUT = 0.6
 
+// Whether the visitor said no to the music this visit (the welcome card's
+// "Continue quietly", or switching it off), so cruise mode won't bring it in
+const DECLINED = 'island-music-declined'
+export function musicDeclined() {
+  try {
+    return sessionStorage.getItem(DECLINED) === '1'
+  } catch {
+    return false
+  }
+}
+export function setMusicDeclined(no: boolean) {
+  try {
+    if (no) sessionStorage.setItem(DECLINED, '1')
+    else sessionStorage.removeItem(DECLINED)
+  } catch {
+    // ignore
+  }
+}
+
 let track: HTMLAudioElement | null = null
 let trackPause: ReturnType<typeof setTimeout> | undefined
 

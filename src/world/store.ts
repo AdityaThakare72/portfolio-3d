@@ -39,6 +39,9 @@ interface WorldState {
   // Waiting for Tok's answer (Tok's face shows it thinking)
   tokThinking: boolean
   setTokThinking: (on: boolean) => void
+  // Cruise mode: the van drives the loop by itself with film-style shots
+  cruise: boolean
+  setCruise: (on: boolean) => void
   // The "take a two-minute breather" welcome card, once per visit
   welcomeOpen: boolean
   setWelcomeOpen: (open: boolean) => void
@@ -72,6 +75,8 @@ export const useWorld = create<WorldState>((set) => ({
   setChatOpen: (chatOpen) => set({ chatOpen }),
   tokThinking: false,
   setTokThinking: (tokThinking) => set({ tokThinking }),
+  cruise: false,
+  setCruise: (cruise) => set({ cruise }),
   welcomeOpen: false,
   setWelcomeOpen: (welcomeOpen) => set({ welcomeOpen }),
   noteOpen: false,
