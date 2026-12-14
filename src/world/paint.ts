@@ -51,6 +51,40 @@ export function leafTexture() {
   return t
 }
 
+// Long drooping strands of little leaves for the willows, white on clear
+// like the leaf clumps, lighter at the top where the sun catches them
+export function strandTexture() {
+  const size = 128
+  const c = document.createElement('canvas')
+  c.width = c.height = size
+  const ctx = c.getContext('2d')!
+  let seed = 23
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647
+    return (seed - 1) / 2147483646
+  }
+  for (let k = 0; k < 5; k++) {
+    const x0 = size * (0.14 + k * 0.18 + (rand() - 0.5) * 0.08)
+    const bend = (rand() - 0.5) * size * 0.12
+    const len = size * (0.5 + rand() * 0.48)
+    for (let y = 0; y < len; y += 3) {
+      const t = y / len
+      const x = x0 + Math.sin(t * Math.PI) * bend
+      const w = size * (0.045 - t * 0.02) * (0.7 + rand() * 0.6)
+      const shade = Math.floor(235 - t * 80 - rand() * 40)
+      ctx.fillStyle = `rgb(${shade},${shade},${shade})`
+      ctx.beginPath()
+      ctx.ellipse(x + (rand() - 0.5) * 3, y, w, w * 1.7, (rand() - 0.5) * 0.8, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.NoColorSpace
+  t.generateMipmaps = true
+  t.minFilter = THREE.LinearMipmapLinearFilter
+  return t
+}
+
 // GLSL: three-band painted light. `n` = soft normal, `v` = direction to
 // the camera, all in world space. Returns a colour to multiply the base by.
 export const paintedLight = /* glsl */ `
