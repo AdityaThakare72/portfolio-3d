@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { day } from './daylight'
 import { useGame } from './game'
 import Meadow from './Meadow'
 import { landmarks } from './landmarks'
@@ -247,10 +248,11 @@ const fireflyVertex = /* glsl */ `
 `
 
 const fireflyFragment = /* glsl */ `
+  uniform float uNight;
   varying float vGlow;
   void main() {
     float d = length(gl_PointCoord - 0.5);
-    float a = smoothstep(0.5, 0.0, d) * (0.25 + vGlow * 0.75);
+    float a = smoothstep(0.5, 0.0, d) * (0.25 + vGlow * 0.75) * (0.7 + uNight * 1.3);
     gl_FragColor = vec4(vec3(0.85, 1.0, 0.45) * a, a);
   }
 `
@@ -288,13 +290,16 @@ function Fireflies({ count }: { count: number }) {
       new THREE.ShaderMaterial({
         vertexShader: fireflyVertex,
         fragmentShader: fireflyFragment,
-        uniforms: { uTime: windTime },
+        uniforms: { uTime: windTime, uNight: { value: 0 } },
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
       }),
     [],
   )
+  useFrame(() => {
+    material.uniforms.uNight.value = day.night
+  })
   return (
     <points material={material} frustumCulled={false}>
       <bufferGeometry>
@@ -474,9 +479,12 @@ function Birds() {
 
 export default function Life() {
   const high = useGame((s) => s.quality === 'high')
+  // Day creatures head home after dusk
+  const dayLife = useRef<THREE.Group>(null)
   // One shared clock for every swaying shader (grass, tree tops)
   useFrame(({ clock }) => {
     windTime.value = clock.elapsedTime
+    if (dayLife.current) dayLife.current.visible = day.night < 0.55
   })
   return (
     <>
@@ -484,13 +492,15 @@ export default function Life() {
       <Pollen count={high ? 140 : 60} />
       {/* Dandelion seeds: pale fluff drifting slowly up and away */}
       <Pollen count={high ? 40 : 15} seed={13} color="#fbfaf2" size={0.22} speed={0.5} rise={0.25} />
-      <Butterflies count={high ? 14 : 6} />
-      {high && <Fireflies count={70} />}
-      <Dragonfly />
-      {Array.from({ length: high ? 3 : 1 }, (_, i) => (
-        <Bee key={i} i={i} />
-      ))}
-      <Birds />
+      <group ref={dayLife}>
+        <Butterflies count={high ? 14 : 6} />
+        <Dragonfly />
+        {Array.from({ length: high ? 3 : 1 }, (_, i) => (
+          <Bee key={i} i={i} />
+        ))}
+        <Birds />
+      </group>
+      <Fireflies key={high ? 'h' : 'l'} count={high ? 70 : 30} />
     </>
   )
 }
