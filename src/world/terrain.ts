@@ -207,7 +207,7 @@ export function grassMask(res: number) {
       const h = heightAt(x, z)
       let m = smooth(SEA_LEVEL + 1.1, SEA_LEVEL + 2.2, h)
       if (m > 0) m *= 1 - smooth(0.5, 0.8, slopeAt(x, z))
-      if (m > 0) m *= smooth(half + 0.6, half + 3, nearestOnRoad(x, z, half + 4).dist)
+      if (m > 0) m *= smooth(half + 0.2, half + 1.6, nearestOnRoad(x, z, half + 4).dist)
       for (const l of landmarks) {
         if (m <= 0) break
         m *= smooth(l.zone * 0.75, l.zone + 2, Math.hypot(x - l.position[0], z - l.position[1]))
