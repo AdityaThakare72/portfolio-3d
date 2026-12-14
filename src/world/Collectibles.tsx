@@ -76,8 +76,17 @@ function Tokens() {
 }
 
 // ---------------------------------------------------------------------------
-// Bugs: little beetles wandering near the places; drive into one to fix it
+// Bugs: little ladybugs wandering near the places; drive into one to fix it
 // ---------------------------------------------------------------------------
+
+const LADYBUG_SPOTS: [number, number, number][] = [
+  [0.17, 0.2, 0.15],
+  [-0.17, 0.2, 0.15],
+  [0.24, 0.17, -0.15],
+  [-0.24, 0.17, -0.15],
+  [0.12, 0.18, -0.32],
+  [-0.12, 0.18, -0.32],
+]
 
 const BUG_HOMES = ['library', 'factory', 'lab', 'track', 'workshop', 'neon']
 
@@ -119,10 +128,21 @@ function Bug({ i, home }: { i: number; home: [number, number] }) {
   if (fixed) return null
   return (
     <group ref={g} position={[home[0], heightAt(home[0], home[1]) + 0.25, home[1]]}>
+      {/* A ladybug: red shell with black spots and a line down the back */}
       <mesh castShadow scale={[0.55, 0.35, 0.75]}>
-        <sphereGeometry args={[0.7, 10, 8]} />
-        <meshStandardMaterial color={P.rose} flatShading />
+        <sphereGeometry args={[0.7, 12, 8]} />
+        <meshStandardMaterial color="#d8382e" roughness={0.35} />
       </mesh>
+      <mesh position={[0, 0.245, -0.02]} scale={[0.02, 0.02, 0.5]}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#1c1a1a" />
+      </mesh>
+      {LADYBUG_SPOTS.map(([x, y, z], k) => (
+        <mesh key={k} position={[x, y, z]} scale={[1, 0.5, 1]}>
+          <sphereGeometry args={[0.075, 8, 6]} />
+          <meshStandardMaterial color="#1c1a1a" />
+        </mesh>
+      ))}
       <mesh position={[0, 0.05, 0.55]} castShadow>
         <sphereGeometry args={[0.22, 8, 6]} />
         <meshStandardMaterial color={P.dark} flatShading />
