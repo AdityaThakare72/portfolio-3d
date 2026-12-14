@@ -120,8 +120,8 @@ function ExploreButton({ compact = false }: { compact?: boolean }) {
       {...preloadProps}
       className={
         compact
-          ? 'cursor-pointer rounded-full bg-gradient-to-r from-sky-500 to-violet-500 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:opacity-90'
-          : 'cursor-pointer rounded-lg bg-gradient-to-r from-sky-500 to-violet-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:opacity-90'
+          ? 'cursor-pointer rounded-full bg-gradient-to-r from-sky-700 to-violet-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:opacity-90'
+          : 'cursor-pointer rounded-lg bg-gradient-to-r from-sky-700 to-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:opacity-90'
       }
     >
       {compact ? 'Explore in 3D' : 'Explore as a 3D island →'}
@@ -159,7 +159,7 @@ function Header() {
           <a
             href="/Aditya_Thakare_Resume.pdf"
             download
-            className="rounded-full bg-sky-600 px-3.5 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-sky-500 dark:bg-sky-400 dark:text-gray-950 dark:hover:bg-sky-300"
+            className="rounded-full bg-sky-700 px-3.5 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-sky-800 dark:bg-sky-400 dark:text-gray-950 dark:hover:bg-sky-300"
           >
             Resume
           </a>
@@ -205,8 +205,11 @@ function Hero() {
     <section id="top" className="pb-6 pt-10 sm:pt-16">
       <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8">
         <img
-          src="/avatar.jpg"
+          src="/avatar-320.webp"
           alt="Aditya Thakare"
+          width={320}
+          height={320}
+          fetchPriority="high"
           className="h-24 w-24 shrink-0 rounded-full object-cover ring-4 ring-amber-400/70 ring-offset-2 ring-offset-slate-50 sm:ring-offset-4 sm:h-32 sm:w-32 dark:ring-offset-[#030712]"
         />
         <div>
