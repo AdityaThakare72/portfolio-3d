@@ -400,7 +400,7 @@ export default function Hud() {
           <button
             type="button"
             onClick={() => setChatOpen(!chatOpen)}
-            className={`${btn} !bg-violet-600 !text-white hover:!bg-violet-500`}
+            className={`${btn} !bg-[#6E9475] !text-[#FAF5E8] hover:!bg-[#5f8466]`}
           >
             <span className="sm:hidden">Tok</span>
             <span className="hidden sm:inline">Ask Tok</span>
@@ -419,7 +419,7 @@ export default function Hud() {
       </div>
       <Toast />
 
-      {!(touchScreen && chatOpen) && <InfoCard />}
+      {!welcome && !(touchScreen && chatOpen) && <InfoCard />}
 
       {hint && !welcome && !chatOpen && !toast && (
         <div className="absolute bottom-44 left-1/2 w-[min(92vw,420px)] -translate-x-1/2 rounded-2xl bg-slate-900/80 px-4 py-3 text-center text-sm text-white shadow-lg sm:bottom-8">
@@ -433,7 +433,7 @@ export default function Hud() {
         </div>
       )}
 
-      {touchScreen && !chatOpen && <Joystick />}
+      {touchScreen && !chatOpen && !welcome && <Joystick />}
       <GuideChat />
       {places && <Places onClose={() => setPlaces(false)} />}
       <NoteModal />
