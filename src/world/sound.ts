@@ -1,11 +1,12 @@
 import { useGame } from './game'
 
-// Everything you hear on the island is made right here in code, so there
-// are no audio files and nothing to license:
+// What you hear on the island:
 // - ambience: wind, waves that get louder near the shore, occasional birds
-// - music: a slow, original generative piece (soft pads + sparse bell notes)
+//   (made here in code)
+// - music: "Irish Waltz" by Pufino (freetouse.com), public/audio/irish-waltz.mp3,
+//   looped quietly and faded in and out rather than started abruptly
 // - effects: engine hum, and pickups that play notes from one pentatonic
-//   scale, so any sequence of them sounds pleasant
+//   scale, so any sequence of them sounds pleasant (made here in code)
 // Sound and music are separate toggles, both off by default. The audio
 // context only starts after the visitor turns one on (browsers require a
 // click or key press first).
@@ -30,7 +31,6 @@ interface Graph {
 }
 
 let g: Graph | null = null
-let musicTimer: ReturnType<typeof setInterval> | undefined
 let birdTimer: ReturnType<typeof setTimeout> | undefined
 
 function wanted() {
@@ -164,78 +164,40 @@ function bell(dest: GainNode, freq: number, when: number, volume: number, decay 
 }
 
 // ---------------------------------------------------------------------------
-// Music: a slow loop of four warm pads, with a sparse pentatonic melody
+// Music: one recorded track, routed through the music gain so it can be
+// faded smoothly on every browser (phones ignore an <audio> element's volume)
 // ---------------------------------------------------------------------------
 
-const CHORDS = [
-  [48, 55, 64, 67], // C
-  [45, 52, 60, 67], // Am
-  [41, 48, 57, 64], // F
-  [43, 50, 59, 64], // G
-]
-const BAR = 6 // seconds per chord
+const TRACK = '/audio/irish-waltz.mp3'
+export const MUSIC_CREDIT = { title: 'Irish Waltz', artist: 'Pufino', source: 'freetouse.com', url: 'https://freetouse.com/music' }
+const MUSIC_VOLUME = 0.24
+const FADE_IN = 1.8
+const FADE_OUT = 0.6
 
-function pad(notes: number[], when: number) {
-  if (!g) return
-  const { ctx, music, reverb } = g
-  const filter = ctx.createBiquadFilter()
-  filter.type = 'lowpass'
-  filter.frequency.value = 900
-  const env = ctx.createGain()
-  env.gain.setValueAtTime(0, when)
-  env.gain.linearRampToValueAtTime(0.05, when + 2)
-  env.gain.setValueAtTime(0.05, when + BAR - 0.5)
-  env.gain.linearRampToValueAtTime(0, when + BAR + 2)
-  filter.connect(env)
-  env.connect(music)
-  env.connect(reverb)
-  for (const n of notes) {
-    for (const detune of [-6, 6]) {
-      const o = ctx.createOscillator()
-      o.type = 'triangle'
-      o.frequency.value = midi(n)
-      o.detune.value = detune
-      const v = ctx.createGain()
-      v.gain.value = 0.22
-      o.connect(v).connect(filter)
-      o.start(when)
-      o.stop(when + BAR + 2.2)
-    }
-  }
-}
+let track: HTMLAudioElement | null = null
+let trackPause: ReturnType<typeof setTimeout> | undefined
 
-let nextBar = 0
-let barIndex = 0
-let melodyStep = 3
-
-function scheduleMusic() {
+function fadeMusic(on: boolean) {
   if (!g) return
   const { ctx, music } = g
-  // Look a little ahead so timing stays smooth even if the tab is busy
-  while (nextBar < ctx.currentTime + 1.5) {
-    pad(CHORDS[barIndex % CHORDS.length], nextBar)
-    // A few gentle bell notes per bar, wandering up and down the scale
-    for (let beat = 0; beat < 6; beat++) {
-      if (Math.random() < 0.38) {
-        melodyStep = Math.max(-2, Math.min(9, melodyStep + [-2, -1, 1, 1, 2][Math.floor(Math.random() * 5)]))
-        bell(music, penta(melodyStep, 72), nextBar + beat * (BAR / 6) + Math.random() * 0.08, 0.05, 2.6)
-      }
+  const t = ctx.currentTime
+  music.gain.cancelScheduledValues(t)
+  music.gain.setValueAtTime(music.gain.value, t)
+  clearTimeout(trackPause)
+  if (on) {
+    if (!track) {
+      // Only downloaded once someone turns the music on
+      track = new Audio(TRACK)
+      track.loop = true
+      track.preload = 'auto'
+      ctx.createMediaElementSource(track).connect(music)
     }
-    nextBar += BAR
-    barIndex++
+    void track.play().catch(() => {})
+    music.gain.linearRampToValueAtTime(MUSIC_VOLUME, t + FADE_IN)
+  } else {
+    music.gain.linearRampToValueAtTime(0, t + FADE_OUT)
+    trackPause = setTimeout(() => track?.pause(), FADE_OUT * 1000 + 60)
   }
-}
-
-function startMusic() {
-  if (!g || musicTimer) return
-  nextBar = g.ctx.currentTime + 0.3
-  scheduleMusic()
-  musicTimer = setInterval(scheduleMusic, 400)
-}
-
-function stopMusic() {
-  clearInterval(musicTimer)
-  musicTimer = undefined
 }
 
 // Occasional birdsong: a few quick rising chirps, every 7–18 seconds
@@ -276,8 +238,7 @@ export function syncAudio() {
       const t = g.ctx.currentTime
       g.sfx.gain.setTargetAtTime(0, t, 0.2)
       g.ambience.gain.setTargetAtTime(0, t, 0.4)
-      g.music.gain.setTargetAtTime(0, t, 0.6)
-      stopMusic()
+      fadeMusic(false)
     }
     return
   }
@@ -288,9 +249,7 @@ export function syncAudio() {
   g.sfx.gain.setTargetAtTime(sound ? 1 : 0, t, 0.2)
   g.ambience.gain.setTargetAtTime(sound ? 1 : 0, t, 1.2)
   // Music fades in slowly, and out a little faster
-  g.music.gain.setTargetAtTime(music ? 0.9 : 0, t, music ? 2.5 : 0.8)
-  if (music) startMusic()
-  else setTimeout(() => !wanted().music && stopMusic(), 3000)
+  fadeMusic(music)
   if (sound) scheduleBirds()
 }
 
@@ -330,19 +289,26 @@ export const sfx = {
 
 // Silence everything when the island closes
 export function stopSound() {
-  stopMusic()
   clearTimeout(birdTimer)
   if (g) {
     const t = g.ctx.currentTime
     g.sfx.gain.setTargetAtTime(0, t, 0.05)
     g.ambience.gain.setTargetAtTime(0, t, 0.1)
-    g.music.gain.setTargetAtTime(0, t, 0.1)
+    fadeMusic(false)
   }
 }
 
-// Tab hidden: pause all audio; visible again: carry on
+// Tab hidden: fade everything down, then pause; visible again: carry on
+// (the music fades back in if it was on)
+let suspendTimer: ReturnType<typeof setTimeout> | undefined
 export function pauseAudio(paused: boolean) {
   if (!g) return
-  if (paused) void g.ctx.suspend()
-  else syncAudio()
+  clearTimeout(suspendTimer)
+  if (paused) {
+    const t = g.ctx.currentTime
+    g.sfx.gain.setTargetAtTime(0, t, 0.15)
+    g.ambience.gain.setTargetAtTime(0, t, 0.15)
+    fadeMusic(false)
+    suspendTimer = setTimeout(() => void g?.ctx.suspend(), FADE_OUT * 1000 + 120)
+  } else syncAudio()
 }
