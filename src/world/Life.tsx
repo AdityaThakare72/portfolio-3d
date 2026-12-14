@@ -319,6 +319,8 @@ function Dragonfly() {
   const pos = useMemo(() => new THREE.Vector3(), [])
   useFrame(({ clock }, rawDt) => {
     if (!g.current) return
+    g.current.visible = Math.hypot(roverPose.x - POND.x, roverPose.z - POND.z) < 50
+    if (!g.current.visible) return
     const dt = Math.min(rawDt, 0.1)
     const t = clock.elapsedTime
     if (st.k >= 1) {
@@ -385,8 +387,11 @@ function Bee({ i }: { i: number }) {
     return { x, z, y: heightAt(x, z) + 1.1, p: i * 2.1 }
   }, [i])
   useFrame(({ clock }) => {
+    if (!g.current) return
+    g.current.visible = Math.hypot(roverPose.x - centre.x, roverPose.z - centre.z) < 40
+    if (!g.current.visible) return
     const t = clock.elapsedTime * 1.3 + centre.p
-    if (g.current) {
+    {
       g.current.position.set(
         centre.x + Math.sin(t) * 0.9 + Math.sin(t * 3.7) * 0.15,
         centre.y + Math.sin(t * 2.3) * 0.3,

@@ -32,11 +32,20 @@ const cyl = new THREE.CylinderGeometry(1, 1, 1, 8)
 
 // An ellipsoid: a unit sphere scaled
 function Blob({ p, s, c, r }: { p: V3; s: V3; c: string; r?: V3 }) {
-  return <mesh geometry={sphere} material={mat(c)} position={p} scale={s} rotation={r} castShadow />
+  return <mesh geometry={sphere} material={mat(c)} position={p} scale={s} rotation={r} />
 }
 
 function Cone({ p, s, c, r }: { p: V3; s: V3; c: string; r?: V3 }) {
-  return <mesh geometry={cone} material={mat(c)} position={p} scale={s} rotation={r} castShadow />
+  return <mesh geometry={cone} material={mat(c)} position={p} scale={s} rotation={r} />
+}
+
+// Animals are only drawn while the van is close enough to notice them;
+// returns false (skip the animation too) when they are hidden
+const SHOW_WITHIN = 45
+function showIfNear(g: THREE.Object3D | null, x: number, z: number) {
+  if (!g) return false
+  g.visible = Math.hypot(roverPose.x - x, roverPose.z - z) < SHOW_WITHIN
+  return g.visible
 }
 
 function seeded(seed: number) {
@@ -62,10 +71,12 @@ function nearPlace(l: (typeof landmarks)[number], lx: number, lz: number) {
 // ---------------------------------------------------------------------------
 
 function Cat() {
+  const root = useRef<THREE.Group>(null)
   const body = useRef<THREE.Group>(null)
   const tail = useRef<THREE.Group>(null)
   const spot = useMemo(() => nearPlace(home, 5.2, -1.6), [])
   useFrame(({ clock }) => {
+    if (!showIfNear(root.current, spot.x, spot.z)) return
     const t = clock.elapsedTime
     // Slow breathing, and the tail tip flicks now and then
     if (body.current) body.current.scale.y = 1 + Math.sin(t * 1.7) * 0.035
@@ -74,9 +85,9 @@ function Cat() {
   const fur = '#d29a5c'
   const stripe = '#9a6236'
   return (
-    <group position={[spot.x, spot.y, spot.z]} rotation={[0, home.yaw + 0.6, 0]}>
+    <group ref={root} position={[spot.x, spot.y, spot.z]} rotation={[0, home.yaw + 0.6, 0]}>
       {/* The warm rock */}
-      <Blob p={[0, 0.18, 0]} s={[0.75, 0.32, 0.6]} c="#a39d90" />
+      <mesh geometry={sphere} material={mat('#a39d90')} position={[0, 0.18, 0]} scale={[0.75, 0.32, 0.6]} castShadow receiveShadow />
       <group position={[0, 0.5, 0]}>
         <group ref={body}>
           <Blob p={[0, 0, 0]} s={[0.32, 0.17, 0.24]} c={fur} />
@@ -95,7 +106,7 @@ function Cat() {
         </group>
         {/* Tail wrapped round the front */}
         <group ref={tail} position={[-0.26, -0.06, 0.1]}>
-          <mesh material={mat(fur)} rotation={[Math.PI / 2, 0, 0.3]} castShadow>
+          <mesh material={mat(fur)} rotation={[Math.PI / 2, 0, 0.3]}>
             <torusGeometry args={[0.24, 0.045, 6, 12, Math.PI * 1.1]} />
           </mesh>
         </group>
@@ -124,7 +135,9 @@ function Fox() {
   const earR = useRef<THREE.Group>(null)
   const tail = useRef<THREE.Group>(null)
   const head = useRef<THREE.Group>(null)
+  const root = useRef<THREE.Group>(null)
   useFrame(({ clock }) => {
+    if (!foxSpot || !showIfNear(root.current, foxSpot.x, foxSpot.z)) return
     const t = clock.elapsedTime
     const twitch = (k: number) => (Math.sin(t * 0.9 + k) > 0.93 ? Math.sin(t * 30) * 0.25 : 0)
     if (earL.current) earL.current.rotation.x = twitch(0)
@@ -143,7 +156,7 @@ function Fox() {
   const cream = '#f3e6d2'
   const dark = '#3b2a24'
   return (
-    <group position={[foxSpot.x, heightAt(foxSpot.x, foxSpot.z), foxSpot.z]} rotation={[0, foxSpot.yaw, 0]}>
+    <group ref={root} position={[foxSpot.x, heightAt(foxSpot.x, foxSpot.z), foxSpot.z]} rotation={[0, foxSpot.yaw, 0]}>
       {/* Sitting: haunches low, chest up */}
       <Blob p={[0, 0.3, -0.12]} s={[0.24, 0.25, 0.3]} c={orange} />
       <Blob p={[0, 0.5, 0.08]} s={[0.17, 0.25, 0.16]} c={orange} r={[0.35, 0, 0]} />
@@ -193,7 +206,7 @@ function Rabbit({ seed }: { seed: number }) {
   }, [seed])
   const reduced = useGame((s) => s.reducedMotion)
   useFrame(({ clock }, rawDt) => {
-    if (!state || !g.current) return
+    if (!state || !g.current || !showIfNear(g.current, state.x, state.z)) return
     const dt = Math.min(rawDt, 0.1)
     const t = clock.elapsedTime
     const s = state
@@ -256,15 +269,17 @@ function Rabbit({ seed }: { seed: number }) {
 
 function Turtle() {
   const head = useRef<THREE.Group>(null)
+  const root = useRef<THREE.Group>(null)
   const x = POND.x + 2.6
   const z = POND.z - 1.8
   const y = stream.pondLevel
   useFrame(({ clock }) => {
+    if (!showIfNear(root.current, x, z)) return
     const k = Math.sin(clock.elapsedTime * 0.35) * 0.5 + 0.5
     if (head.current) head.current.position.z = 0.16 + k * 0.1
   })
   return (
-    <group position={[x, y, z]} rotation={[0, 0.7, 0]}>
+    <group ref={root} position={[x, y, z]} rotation={[0, 0.7, 0]}>
       {/* The log, half sunk, with moss along the top */}
       <mesh geometry={cyl} material={mat('#7a5a3e')} position={[0, 0.05, 0]} rotation={[0, 0, Math.PI / 2]} scale={[0.28, 2.4, 0.28]} castShadow />
       <mesh geometry={cyl} material={mat('#6f9a3e')} position={[0.2, 0.25, 0]} rotation={[0, 0, Math.PI / 2]} scale={[0.1, 1.5, 0.2]} />
@@ -338,6 +353,7 @@ function Songbird({ b }: { b: (typeof perch)[number] }) {
     const dt = Math.min(rawDt, 0.1)
     const t = clock.elapsedTime
     const s = st.current
+    if (s.away === 0 && !showIfNear(g.current, b.x, b.z)) return
     const d = Math.hypot(roverPose.x - b.x, roverPose.z - b.z)
     if (d < 9) s.flying = true
     else if (d > 14) s.flying = false
