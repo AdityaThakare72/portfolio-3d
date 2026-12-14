@@ -361,7 +361,12 @@ Merging a PR (`prStatus: 'merged'`) docks its boat automatically.
   and `heightAt(x, z)` used by everything that sits on the ground. Also
   the stream's course (`STREAM_PATH`), the pond (`POND`) and where the
   footbridge goes.
-- `Landmarks.tsx` — what each place looks like (built from simple shapes).
+- `Landmarks.tsx` — picks the building for each place and adds its name label.
+- `buildings/` — one file per building (Tea House, Windmill, Archive Tower,
+  Greenhouse Lab, Rest Stop, Mill, Race Track, Harbour), all modelled in code.
+- `buildings/kit.tsx` — the shared parts those buildings use: painted
+  textures (plaster, timber, tiles, stone), walls, roofs, windows, doors,
+  lanterns and plants. Change a colour here and every building picks it up.
 - `Rover.tsx` — driving, camera, "jump to a place", and putting the car
   back on the road.
 - `Van.tsx` — what the car looks like: the Retro Explorer van (colours at
@@ -387,8 +392,8 @@ Merging a PR (`prStatus: 'merged'`) docks its boat automatically.
 **A new project with a `story`:** the simplest option is to point an
 existing place at it — add its id to that place's `nodeIds` in
 `landmarks.ts` (the card then shows both). A brand-new building needs a
-new entry in `landmarks.ts` and a new shape in `Landmarks.tsx`; that's a
-code change, so ask for help or follow the existing ones closely.
+new entry in `landmarks.ts`, a new file in `buildings/` and a line in
+`Landmarks.tsx`; that's a code change, so ask for help or follow the existing ones closely.
 
 **From the readable page:** "Visit it on the 3D island →" on a project card
 opens the island parked at that project's place. In the job matcher,

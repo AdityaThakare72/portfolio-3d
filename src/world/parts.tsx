@@ -8,73 +8,7 @@ import { useWorld } from './store'
 
 type V3 = [number, number, number]
 
-// Small building blocks so the landmark files stay readable
-export function Box({
-  p,
-  s,
-  c,
-  r,
-  emissive,
-  glow = 0,
-  opacity,
-}: {
-  p: V3
-  s: V3
-  c: string
-  r?: V3
-  emissive?: string
-  glow?: number
-  opacity?: number
-}) {
-  return (
-    <mesh position={p} rotation={r} castShadow receiveShadow>
-      <boxGeometry args={s} />
-      <meshStandardMaterial
-        color={c}
-        flatShading
-        emissive={emissive ?? '#000000'}
-        emissiveIntensity={glow}
-        transparent={opacity !== undefined}
-        opacity={opacity ?? 1}
-      />
-    </mesh>
-  )
-}
-
-export function Cyl({
-  p,
-  rt,
-  rb,
-  h,
-  c,
-  seg = 8,
-  r,
-}: {
-  p: V3
-  rt: number
-  rb: number
-  h: number
-  c: string
-  seg?: number
-  r?: V3
-}) {
-  return (
-    <mesh position={p} rotation={r} castShadow receiveShadow>
-      <cylinderGeometry args={[rt, rb, h, seg]} />
-      <meshStandardMaterial color={c} flatShading />
-    </mesh>
-  )
-}
-
-// A gable roof: a 4-sided cone turned so its edges line up with the walls
-export function Roof({ p, w, h, d, c }: { p: V3; w: number; h: number; d: number; c: string }) {
-  return (
-    <mesh position={p} rotation={[0, Math.PI / 4, 0]} scale={[w / Math.SQRT2, 1, d / Math.SQRT2]} castShadow>
-      <coneGeometry args={[1, h, 4]} />
-      <meshStandardMaterial color={c} flatShading />
-    </mesh>
-  )
-}
+// Name tags, job-match beacons and small text tags for the places
 
 // Floating name tag over a landmark; brighter when the rover is parked there
 export function Label({ id, title, y }: { id: string; title: string; y: number }) {
