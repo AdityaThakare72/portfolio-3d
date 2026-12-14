@@ -73,3 +73,9 @@ html.graph-mode body {
     animation: none;
   }
 }
+
+/* No double-tap zoom on buttons and links (taps respond straight away) */
+button,
+a {
+  touch-action: manipulation;
+}
