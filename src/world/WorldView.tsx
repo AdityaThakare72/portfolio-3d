@@ -1,7 +1,7 @@
 import { PerformanceMonitor } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { Physics, RigidBody } from '@react-three/rapier'
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
 import { useView } from '../hooks/useView'
 import Atmosphere from './Atmosphere'
 import Collectibles from './Collectibles'
@@ -72,8 +72,17 @@ function NoWebGL() {
   )
 }
 
+// Mounted with the island inside <Suspense>, so it runs once the physics
+// engine and everything else are ready
+function Ready({ onReady }: { onReady: () => void }) {
+  useEffect(onReady, [onReady])
+  return null
+}
+
 export default function WorldView() {
   const [webgl] = useState(hasWebGL)
+  const [ready, setReady] = useState(false)
+  const markReady = useCallback(() => setReady(true), [])
   const high = useGame((s) => s.quality === 'high')
   // Hidden tab: stop drawing and simulating (battery, fans). Coming back,
   // physics stays paused for a frame so it doesn't try to catch up on the
@@ -144,6 +153,7 @@ export default function WorldView() {
           <Collectibles />
           <Life />
           <Animals />
+          <Ready onReady={markReady} />
         </Suspense>
       </Canvas>
       {/* Soft vignette: draws the eye to the middle, costs nothing */}
@@ -153,6 +163,18 @@ export default function WorldView() {
         style={{ background: 'radial-gradient(ellipse at center, transparent 55%, rgba(60,40,30,0.28) 100%)' }}
       />
       <Hud />
+      {/* The sky shows first; the rest follows when the physics engine is in */}
+      <div
+        aria-hidden={ready}
+        className={`pointer-events-none fixed inset-x-0 top-[38%] z-20 flex justify-center transition-opacity duration-700 ${ready ? 'opacity-0' : 'opacity-100'}`}
+      >
+        <div className="flex flex-col items-center gap-2 rounded-2xl bg-white/80 px-5 py-3 shadow-md backdrop-blur" role="status">
+          <div className="island-loader h-1.5 w-40 overflow-hidden rounded-full bg-white">
+            <div className="h-full w-1/3 rounded-full bg-gradient-to-r from-sky-500 to-violet-500" />
+          </div>
+          <p className="text-xs font-medium text-slate-600">{ready ? 'Ready' : 'Warming up the island…'}</p>
+        </div>
+      </div>
     </div>
   )
 }
