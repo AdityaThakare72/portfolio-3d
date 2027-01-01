@@ -121,22 +121,22 @@ interface ProjectDef {
 
 const projectDefs: ProjectDef[] = [
   {
-    id: 'research-agent',
-    label: 'Agentic Research System',
-    shortLabel: 'Research Agent',
+    id: 'legal-agent',
+    label: 'Conversational Legal Agent',
+    shortLabel: 'Legal Agent',
     description:
-      "LangGraph multi-agent research system: Researcher (Tavily + Gemini), Writer and Critic agents sharing a TypedDict state. Conditional edges loop back through the Writer until the Critic's score clears a threshold. Deployed on Streamlit.",
+      'Conversational RAG agent for Indian law that answers with cited sources. Knowledge base of about 70K chunks across 1,000+ Indian acts, including the 2023 criminal codes (BNS, BNSS, BSA). Hybrid retrieval (BM25 plus vector search, merged with Reciprocal Rank Fusion), then a classifier filter and a Gemini reranker, with streaming answers. Gemini embeddings, ChromaDB; first self-hosted on DigitalOcean with Nginx, SSL and systemd, now on Streamlit Community Cloud. The same retriever is also exposed as an MCP server.',
     links: {
-      live: 'https://research-agent-blog.streamlit.app/',
-      source: 'https://github.com/AdityaThakare72/Research-Agent',
+      live: 'https://legal-agent-i.streamlit.app/',
+      source: 'https://github.com/AdityaThakare72/Legal-Agent-v2',
     },
-    tags: ['LangGraph', 'LangChain', 'Gemini API', 'Tavily', 'Streamlit', 'Docker'],
-    media: '/demos/research.mp4',
-    mediaNote: 'Recorded from the live demo · sped up 2.5×',
+    tags: ['RAG', 'Hybrid Search', 'BM25', 'ChromaDB', 'MCP', 'Gemini API', 'Streamlit'],
+    media: '/demos/legal.mp4',
+    mediaNote: 'Recorded from the live demo · sped up 2.3×',
     story: {
-      problem: 'Single-pass AI research outputs tend to be shallow.',
-      decision: "LangGraph over LangChain's AgentExecutor, for native cyclic graph support, persistent typed state and deterministic control flow.",
-      outcome: "The Writer only loops back when the Critic's score falls below the threshold, which prevents both infinite loops and premature termination.",
+      problem: "Legal information is hard to access for people who can't afford a legal consultation.",
+      decision: 'Hybrid BM25 + vector retrieval fused with Reciprocal Rank Fusion, because legal questions mix exact section numbers (keyword search) with plain-language meaning (vector search). Then measured it with a 78-question retrieval eval instead of assuming it works.',
+      outcome: 'Grew the knowledge base from ~4K to ~70K chunks, with source citations on every answer. The eval caught a broken BM25 tokenizer and 2,718 mislabelled chunks (fixed and excluded). Measured on the retriever alone, vector search still beat hybrid (MRR@10 0.56 vs 0.47), so the next step is an end-to-end eval with the reranker before changing the live retriever.',
     },
   },
   {
@@ -159,22 +159,22 @@ const projectDefs: ProjectDef[] = [
     tags: ['Hugging Face', 'LangGraph', 'BERT', 'XGBoost', 'Gemini API', 'Python'],
   },
   {
-    id: 'legal-agent',
-    label: 'Conversational Legal Agent',
-    shortLabel: 'Legal Agent',
+    id: 'research-agent',
+    label: 'Agentic Research System',
+    shortLabel: 'Research Agent',
     description:
-      'Conversational RAG agent for Indian law that answers with cited sources. Knowledge base of about 70K chunks across 1,000+ Indian acts, including the 2023 criminal codes (BNS, BNSS, BSA). Hybrid retrieval (BM25 plus vector search, merged with Reciprocal Rank Fusion), then a classifier filter and a Gemini reranker, with streaming answers. Gemini embeddings, ChromaDB; first self-hosted on DigitalOcean with Nginx, SSL and systemd, now on Streamlit Community Cloud. The same retriever is also exposed as an MCP server.',
+      "LangGraph multi-agent research system: Researcher (Tavily + Gemini), Writer and Critic agents sharing a TypedDict state. Conditional edges loop back through the Writer until the Critic's score clears a threshold. Deployed on Streamlit.",
     links: {
-      live: 'https://legal-agent-i.streamlit.app/',
-      source: 'https://github.com/AdityaThakare72/Legal-Agent-v2',
+      live: 'https://research-agent-blog.streamlit.app/',
+      source: 'https://github.com/AdityaThakare72/Research-Agent',
     },
-    tags: ['RAG', 'Hybrid Search', 'BM25', 'ChromaDB', 'MCP', 'Gemini API', 'Streamlit'],
-    media: '/demos/legal.mp4',
-    mediaNote: 'Recorded from the live demo · sped up 2.3×',
+    tags: ['LangGraph', 'LangChain', 'Gemini API', 'Tavily', 'Streamlit', 'Docker'],
+    media: '/demos/research.mp4',
+    mediaNote: 'Recorded from the live demo · sped up 2.5×',
     story: {
-      problem: "Legal information is hard to access for people who can't afford a legal consultation.",
-      decision: 'Hybrid BM25 + vector retrieval fused with Reciprocal Rank Fusion, because legal questions mix exact section numbers (keyword search) with plain-language meaning (vector search). Then measured it with a 78-question retrieval eval instead of assuming it works.',
-      outcome: 'Grew the knowledge base from ~4K to ~70K chunks, with source citations on every answer. The eval caught a broken BM25 tokenizer and 2,718 mislabelled chunks (fixed and excluded). Measured on the retriever alone, vector search still beat hybrid (MRR@10 0.56 vs 0.47), so the next step is an end-to-end eval with the reranker before changing the live retriever.',
+      problem: 'Single-pass AI research outputs tend to be shallow.',
+      decision: "LangGraph over LangChain's AgentExecutor, for native cyclic graph support, persistent typed state and deterministic control flow.",
+      outcome: "The Writer only loops back when the Critic's score falls below the threshold, which prevents both infinite loops and premature termination.",
     },
   },
   {
