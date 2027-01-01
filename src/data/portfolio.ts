@@ -53,10 +53,10 @@ export const HEADLINE = 'AI Engineer'
 export const TAGLINE = 'Agent backends, RAG and MLOps'
 
 export const SUMMARY =
-  "I build agent backends that run in production. On contract for Neon AI, I took over a legacy LangGraph codebase and shipped the agentic backend of an executive finance dashboard: async FastAPI, DuckDB over Parquet, MongoDB, and Pydantic-validated output on every model call. In open source, I have a merged PR in caura-ai's platform for long-running agents and two bug-fix PRs open on langchain-ai/langchain-mongodb. I also measure before I build: in my router benchmark, a 5 MB XGBoost model matched a 1.6 GB fine-tuned transformer and both beat an LLM router."
+  "I build agent backends that run in production. On contract for Neon AI, I took over a legacy LangGraph codebase and shipped the agentic backend of an executive finance dashboard: async FastAPI, DuckDB over Parquet, MongoDB, and Pydantic-validated output on every model call, answering simple questions in ~4 seconds and deep analysis in ~12. In open source, I have a merged PR in caura-ai's platform for long-running agents and two bug-fix PRs open on langchain-ai/langchain-mongodb. I also measure before I build: in my router benchmark, a 5 MB XGBoost model matched a 1.6 GB fine-tuned transformer and both beat an LLM router."
 
 // Shown on the readable page, the 3D hero and About
-export const AVAILABILITY = 'Open to AI Engineer roles · Pune, remote, or relocation'
+export const AVAILABILITY = 'Available immediately for AI Engineer roles · Pune, remote, or relocation'
 
 // One hue per node type, so every color has a single meaning:
 // sky = projects, violet = skills, pink = blogs, emerald = certs,
@@ -495,12 +495,12 @@ const infoDefs: Omit<Node, 'type' | 'color' | 'position'>[] = [
     id: 'experience',
     kind: 'experience',
     label: 'MITU Skillologies',
-    role: 'Data Scientist',
-    description: 'Pune · Sep 2023 – Present',
+    role: 'AI Engineer',
+    description: 'Pune · Sep 2023 – Dec 2026',
     highlights: [
       "Built the reference GenAI systems behind the company's programmes: LangChain and LangGraph RAG and agent pipelines, fine-tuning workflows, and MLOps setups with Docker, MLflow, DVC and CI.",
       'Supported applied ML projects on student progression prediction and crop disease classification, running comparative experiments across model architectures.',
-      `Primary technical SME for the GenAI and agentic AI programmes (LangGraph, RAG, MCP), delivered to 2,000+ engineering students and faculty across ${teachingStats.institutions} institutions.`,
+      `Primary technical SME for the GenAI and agentic AI programmes (LangGraph, RAG, MCP). Trained 2,000+ engineering students and faculty in AI, ML and data across ${teachingStats.institutions} institutions, including a faculty development programme for the E&ICT Academy, IIT Guwahati.`,
     ],
     size: 0.7,
   },
@@ -554,7 +554,7 @@ const infoDefs: Omit<Node, 'type' | 'color' | 'position'>[] = [
     kind: 'education',
     label: 'SPPU',
     description:
-      'B.Tech, Civil Engineering — Savitribai Phule Pune University · CGPA 7.78 (2021)',
+      'B.E., Civil Engineering — Savitribai Phule Pune University · CGPA 7.78 (2021)',
     size: 0.5,
   },
 ]
