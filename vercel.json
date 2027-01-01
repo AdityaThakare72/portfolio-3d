@@ -8,13 +8,6 @@
       "maxDuration": 30
     }
   },
-  "redirects": [
-    {
-      "source": "/Aditya_Thakare_Resume.pdf",
-      "destination": "/Aditya_Thakare_Resume_AI_Engineer.pdf",
-      "permanent": false
-    }
-  ],
   "headers": [
     {
       "source": "/fonts/(.*)",
