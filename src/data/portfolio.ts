@@ -134,9 +134,9 @@ const projectDefs: ProjectDef[] = [
     media: '/demos/legal.mp4',
     mediaNote: 'Recorded from the live demo · sped up 2.3×',
     story: {
-      problem: "Legal information is hard to access for people who can't afford a legal consultation.",
-      decision: 'Hybrid BM25 + vector retrieval fused with Reciprocal Rank Fusion, because legal questions mix exact section numbers (keyword search) with plain-language meaning (vector search). Then measured it with a 78-question retrieval eval instead of assuming it works.',
-      outcome: 'Grew the knowledge base from ~4K to ~70K chunks, with source citations on every answer. The eval caught a broken BM25 tokenizer and 2,718 mislabelled chunks (fixed and excluded). Measured on the retriever alone, vector search still beat hybrid (MRR@10 0.56 vs 0.47), so the next step is an end-to-end eval with the reranker before changing the live retriever.',
+      problem: 'A legal answer is only as good as the sections it retrieves, and bad retrieval fails silently: the reply still reads well.',
+      decision: 'Hybrid BM25 + vector search with a reranker, shared with an MCP server, and a 78-question retrieval eval to test it instead of assuming it works.',
+      outcome: 'The eval caught a broken BM25 tokenizer and 2,718 mislabelled chunks across a ~70K-chunk index (fixed and excluded). On the retriever alone, vector search still beat hybrid (MRR@10 0.56 vs 0.47), so an end-to-end eval with the reranker comes before changing the live retriever.',
     },
   },
   {
@@ -150,11 +150,11 @@ const projectDefs: ProjectDef[] = [
     },
     story: {
       problem:
-        'Agent workflows need a fast, reliable router step that turns a request into a few structured fields, which LLM routers make slow and costly.',
+        'Every agent request passes through a router first, and using an LLM for that step makes it slow and costly.',
       decision:
-        'Put every model behind one DecisionModel interface with the same metrics and p50/p95 latency, and fine-tuned Laya on the task instead of relying on zero-shot.',
+        'Put every model behind one DecisionModel interface with the same metrics and p50/p95 latency, from a 5 MB XGBoost to a fine-tuned 1.6 GB transformer (Laya) and Gemini.',
       outcome:
-        'On a synthetic benchmark, fine-tuned Laya beat the Gemini router by 25 points on exact match (0.76 vs 0.51), 16–21x faster and ~80x cheaper; XGBoost matched it (0.736 vs 0.720) at ~300x smaller. After an open-source review, a field-level hybrid with thresholds frozen on a held-out split showed that escalating unsure tickets to Gemini never helped (it fixed 5 answers and broke 30).',
+        'On a synthetic benchmark, XGBoost matched fine-tuned Laya on exact match (0.736 vs 0.720) at ~300x smaller. Against the Gemini router, Laya won by 25 points (0.76 vs 0.51): Gemini fixed 5 of its answers and broke 30. Escalating unsure tickets to Gemini never helped either, so the tuned hybrid ended up never escalating.',
     },
     tags: ['Hugging Face', 'LangGraph', 'BERT', 'XGBoost', 'Gemini API', 'Python'],
   },
@@ -172,7 +172,7 @@ const projectDefs: ProjectDef[] = [
     media: '/demos/research.mp4',
     mediaNote: 'Recorded from the live demo · sped up 2.5×',
     story: {
-      problem: 'Single-pass AI research outputs tend to be shallow.',
+      problem: 'Single-pass AI research tends to be shallow: nothing checks the draft before it ships.',
       decision: "LangGraph over LangChain's AgentExecutor, for native cyclic graph support, persistent typed state and deterministic control flow.",
       outcome: "The Writer only loops back when the Critic's score falls below the threshold, which prevents both infinite loops and premature termination.",
     },
