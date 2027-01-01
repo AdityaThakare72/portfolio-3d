@@ -53,10 +53,10 @@ export const HEADLINE = 'AI Engineer'
 export const TAGLINE = 'Agent backends, RAG and MLOps'
 
 export const SUMMARY =
-  "I build agent backends that run in production. On contract for Neon AI, I took over a legacy LangGraph codebase and shipped the agentic backend of an executive finance dashboard: async FastAPI, DuckDB over Parquet, MongoDB, and Pydantic-validated output on every model call. In open source, I have a merged PR in caura-ai's platform for long-running agents and two bug-fix PRs open on langchain-ai/langchain-mongodb. I also measure before I build: in my router benchmark, a 5 MB XGBoost model matched a 1.6 GB fine-tuned transformer and both beat an LLM router."
+  "I build agent backends that run in production. On contract for Neon AI, I took over a legacy LangGraph codebase and shipped the agentic backend of an executive finance dashboard: async FastAPI, DuckDB over Parquet, MongoDB, and Pydantic-validated output on every model call, answering simple questions in ~4 seconds and deep analysis in ~12. In open source, I have a merged PR in caura-ai's platform for long-running agents and two bug-fix PRs open on langchain-ai/langchain-mongodb. I also measure before I build: in my router benchmark, a 5 MB XGBoost model matched a 1.6 GB fine-tuned transformer and both beat an LLM router."
 
 // Shown on the readable page, the 3D hero and About
-export const AVAILABILITY = 'Open to AI Engineer roles · Pune, remote, or relocation'
+export const AVAILABILITY = 'Available immediately for AI Engineer roles · Pune, remote, or relocation'
 
 // One hue per node type, so every color has a single meaning:
 // sky = projects, violet = skills, pink = blogs, emerald = certs,
@@ -121,44 +121,6 @@ interface ProjectDef {
 
 const projectDefs: ProjectDef[] = [
   {
-    id: 'research-agent',
-    label: 'Agentic Research System',
-    shortLabel: 'Research Agent',
-    description:
-      "LangGraph multi-agent research system: Researcher (Tavily + Gemini), Writer and Critic agents sharing a TypedDict state. Conditional edges loop back through the Writer until the Critic's score clears a threshold. Deployed on Streamlit.",
-    links: {
-      live: 'https://research-agent-blog.streamlit.app/',
-      source: 'https://github.com/AdityaThakare72/Research-Agent',
-    },
-    tags: ['LangGraph', 'LangChain', 'Gemini API', 'Tavily', 'Streamlit', 'Docker'],
-    media: '/demos/research.mp4',
-    mediaNote: 'Recorded from the live demo · sped up 2.5×',
-    story: {
-      problem: 'Single-pass AI research outputs tend to be shallow.',
-      decision: "LangGraph over LangChain's AgentExecutor, for native cyclic graph support, persistent typed state and deterministic control flow.",
-      outcome: "The Writer only loops back when the Critic's score falls below the threshold, which prevents both infinite loops and premature termination.",
-    },
-  },
-  {
-    id: 'typed-decision-models',
-    label: 'Typed Decision Models: Agent Router Benchmark',
-    shortLabel: 'Typed Decision Models',
-    description:
-      'Benchmark of Laya, a typed decision model from Hugging Face, as the router of an agent workflow: route, priority and needs-human decisions from support-ticket text plus tabular metadata, against Random Forest, XGBoost, a fine-tuned BERT and a Gemini LLM router inside a LangGraph workflow.',
-    links: {
-      source: 'https://github.com/AdityaThakare72/typed-decision-models',
-    },
-    story: {
-      problem:
-        'Agent workflows need a fast, reliable router step that turns a request into a few structured fields, which LLM routers make slow and costly.',
-      decision:
-        'Put every model behind one DecisionModel interface with the same metrics and p50/p95 latency, and fine-tuned Laya on the task instead of relying on zero-shot.',
-      outcome:
-        'On a synthetic benchmark, fine-tuned Laya beat the Gemini router by 25 points on exact match (0.76 vs 0.51), 16–21x faster and ~80x cheaper; XGBoost matched it (0.736 vs 0.720) at ~300x smaller. After an open-source review, a field-level hybrid with thresholds frozen on a held-out split showed that escalating unsure tickets to Gemini never helped (it fixed 5 answers and broke 30).',
-    },
-    tags: ['Hugging Face', 'LangGraph', 'BERT', 'XGBoost', 'Gemini API', 'Python'],
-  },
-  {
     id: 'legal-agent',
     label: 'Conversational Legal Agent',
     shortLabel: 'Legal Agent',
@@ -172,9 +134,47 @@ const projectDefs: ProjectDef[] = [
     media: '/demos/legal.mp4',
     mediaNote: 'Recorded from the live demo · sped up 2.3×',
     story: {
-      problem: "Legal information is hard to access for people who can't afford a legal consultation.",
-      decision: 'Hybrid BM25 + vector retrieval fused with Reciprocal Rank Fusion, because legal questions mix exact section numbers (keyword search) with plain-language meaning (vector search). Then measured it with a 78-question retrieval eval instead of assuming it works.',
-      outcome: 'Grew the knowledge base from ~4K to ~70K chunks, with source citations on every answer. The eval caught a broken BM25 tokenizer and 2,718 mislabelled chunks (fixed and excluded). Measured on the retriever alone, vector search still beat hybrid (MRR@10 0.56 vs 0.47), so the next step is an end-to-end eval with the reranker before changing the live retriever.',
+      problem: 'A legal answer is only as good as the sections it retrieves, and bad retrieval fails silently: the reply still reads well.',
+      decision: 'Hybrid BM25 + vector search with a reranker, shared with an MCP server, and a 78-question retrieval eval to test it instead of assuming it works.',
+      outcome: 'The eval caught a broken BM25 tokenizer and 2,718 mislabelled chunks across a ~70K-chunk index (fixed and excluded). On the retriever alone, vector search still beat hybrid (MRR@10 0.56 vs 0.47), so an end-to-end eval with the reranker comes before changing the live retriever.',
+    },
+  },
+  {
+    id: 'typed-decision-models',
+    label: 'Typed Decision Models: Agent Router Benchmark',
+    shortLabel: 'Typed Decision Models',
+    description:
+      'Benchmark of Laya, a typed decision model from Hugging Face, as the router of an agent workflow: route, priority and needs-human decisions from support-ticket text plus tabular metadata, against Random Forest, XGBoost, a fine-tuned BERT and a Gemini LLM router inside a LangGraph workflow.',
+    links: {
+      source: 'https://github.com/AdityaThakare72/typed-decision-models',
+    },
+    story: {
+      problem:
+        'Every agent request passes through a router first, and using an LLM for that step makes it slow and costly.',
+      decision:
+        'Put every model behind one DecisionModel interface with the same metrics and p50/p95 latency, from a 5 MB XGBoost to a fine-tuned 1.6 GB transformer (Laya) and Gemini.',
+      outcome:
+        'On a synthetic benchmark, XGBoost matched fine-tuned Laya on exact match (0.736 vs 0.720) at ~300x smaller. Against the Gemini router, Laya won by 25 points (0.76 vs 0.51): Gemini fixed 5 of its answers and broke 30. Escalating unsure tickets to Gemini never helped either, so the tuned hybrid ended up never escalating.',
+    },
+    tags: ['Hugging Face', 'LangGraph', 'BERT', 'XGBoost', 'Gemini API', 'Python'],
+  },
+  {
+    id: 'research-agent',
+    label: 'Agentic Research System',
+    shortLabel: 'Research Agent',
+    description:
+      "LangGraph multi-agent research system: Researcher (Tavily + Gemini), Writer and Critic agents sharing a TypedDict state. Conditional edges loop back through the Writer until the Critic's score clears a threshold. Deployed on Streamlit.",
+    links: {
+      live: 'https://research-agent-blog.streamlit.app/',
+      source: 'https://github.com/AdityaThakare72/Research-Agent',
+    },
+    tags: ['LangGraph', 'LangChain', 'Gemini API', 'Tavily', 'Streamlit', 'Docker'],
+    media: '/demos/research.mp4',
+    mediaNote: 'Recorded from the live demo · sped up 2.5×',
+    story: {
+      problem: 'Single-pass AI research tends to be shallow: nothing checks the draft before it ships.',
+      decision: "LangGraph over LangChain's AgentExecutor, for native cyclic graph support, persistent typed state and deterministic control flow.",
+      outcome: "The Writer only loops back when the Critic's score falls below the threshold, which prevents both infinite loops and premature termination.",
     },
   },
   {
@@ -495,12 +495,12 @@ const infoDefs: Omit<Node, 'type' | 'color' | 'position'>[] = [
     id: 'experience',
     kind: 'experience',
     label: 'MITU Skillologies',
-    role: 'Data Scientist',
-    description: 'Pune · Sep 2023 – Present',
+    role: 'AI Engineer',
+    description: 'Pune · Sep 2023 – Dec 2026',
     highlights: [
       "Built the reference GenAI systems behind the company's programmes: LangChain and LangGraph RAG and agent pipelines, fine-tuning workflows, and MLOps setups with Docker, MLflow, DVC and CI.",
       'Supported applied ML projects on student progression prediction and crop disease classification, running comparative experiments across model architectures.',
-      `Primary technical SME for the GenAI and agentic AI programmes (LangGraph, RAG, MCP), delivered to 2,000+ engineering students and faculty across ${teachingStats.institutions} institutions.`,
+      `Primary technical SME for the GenAI and agentic AI programmes (LangGraph, RAG, MCP). Trained 2,000+ engineering students and faculty in AI, ML and data across ${teachingStats.institutions} institutions, including a faculty development programme for the E&ICT Academy, IIT Guwahati.`,
     ],
     size: 0.7,
   },
@@ -554,7 +554,7 @@ const infoDefs: Omit<Node, 'type' | 'color' | 'position'>[] = [
     kind: 'education',
     label: 'SPPU',
     description:
-      'B.Tech, Civil Engineering — Savitribai Phule Pune University · CGPA 7.78 (2021)',
+      'B.E., Civil Engineering — Savitribai Phule Pune University · CGPA 7.78 (2021)',
     size: 0.5,
   },
 ]

@@ -85,7 +85,7 @@ function NodeBlock({ n }: { n: Node }) {
           ))}
         </ul>
       )}
-      {n.story && <p className="mt-2 text-sm text-slate-700"><span className="font-semibold text-slate-900">Outcome:</span> {n.story.outcome}</p>}
+      {n.story && <p className="mt-2 text-sm text-slate-700"><span className="font-semibold text-slate-900">The proof:</span> {n.story.outcome}</p>}
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {n.links?.live && (
           <a href={n.links.live} target="_blank" rel="noreferrer" className={link}>

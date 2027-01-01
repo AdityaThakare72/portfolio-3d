@@ -57,7 +57,7 @@ paste it before the closing `]`, and edit:
   },
 ```
 
-`story` shows as **Problem / Key decision / Outcome** in the panel and
+`story` shows as **The bottleneck / The architecture / The proof** in the panel and
 on the readable page's project card. Only write numbers you've actually measured.
 
 **Demo GIF/video:** record 20–40 seconds of the app, save it as a `.gif`

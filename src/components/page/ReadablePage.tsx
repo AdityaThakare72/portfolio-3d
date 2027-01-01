@@ -37,10 +37,8 @@ const others = projects.filter((p) => !p.story)
 const certs = nodes.filter((n) => n.type === 'cert')
 const blogs = nodes.filter((n) => n.type === 'blog')
 const about = nodes.filter((n) => n.type === 'info')
-// MITU (current, long-running role) first, then contract work
-const experience = about
-  .filter((n) => n.kind === 'experience')
-  .sort((a, b) => Number(b.id === 'experience') - Number(a.id === 'experience'))
+// In the order of portfolio.ts: Neon AI (in production) first, then MITU
+const experience = about.filter((n) => n.kind === 'experience')
 const openSource = about.filter((n) => n.kind === 'oss')
 const education = about.filter((n) => n.kind === 'education')
 const skillGroups = nodes

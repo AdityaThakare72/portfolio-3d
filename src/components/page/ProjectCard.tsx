@@ -70,9 +70,9 @@ export function ProjectCard({ project: p }: { project: Node }) {
         <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
           {(
             [
-              ['Problem', p.story.problem],
-              ['Key decision', p.story.decision],
-              ['Outcome', p.story.outcome],
+              ['The bottleneck', p.story.problem],
+              ['The architecture', p.story.decision],
+              ['The proof', p.story.outcome],
             ] as const
           ).map(([term, text]) => (
             <div
