@@ -197,7 +197,7 @@ Edit the text between the quotes.
 ### Replace the resume
 
 Open the `public` folder, click **Add file → Upload files**, and upload
-your new PDF named exactly **`Aditya_Thakare_Resume.pdf`**. It replaces
+your new PDF named exactly **`Aditya_Thakare_Resume_AI_Engineer.pdf`**. It replaces
 the old one, and every Resume button keeps working.
 
 ---

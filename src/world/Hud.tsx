@@ -475,7 +475,7 @@ export default function Hud() {
           <button type="button" onClick={() => setPlaces(true)} className={btn}>
             Places
           </button>
-          <a href="/Aditya_Thakare_Resume.pdf" download className={`${btn} !bg-sky-700 !text-white hover:!bg-sky-800`}>
+          <a href="/Aditya_Thakare_Resume_AI_Engineer.pdf" download className={`${btn} !bg-sky-700 !text-white hover:!bg-sky-800`}>
             Resume
           </a>
         </div>

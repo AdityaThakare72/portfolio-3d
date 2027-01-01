@@ -306,7 +306,7 @@ the bottom (search for `mailto:`).
 Replace the file, keep the name:
 
 ```bash
-cp /path/to/new-resume.pdf public/Aditya_Thakare_Resume.pdf
+cp /path/to/new-resume.pdf public/Aditya_Thakare_Resume_AI_Engineer.pdf
 ```
 
 Nothing else to change — every "Resume" button points at that filename.
@@ -618,7 +618,7 @@ Workflow:
 
 1. Edit the source HTML above
 2. Export to PDF via browser print (Ctrl+P → Save as PDF, A4, no margins)
-3. Copy PDF to this repo: `cp ~/path/to/exported.pdf public/Aditya_Thakare_Resume.pdf`
+3. Copy PDF to this repo: `cp ~/path/to/exported.pdf public/Aditya_Thakare_Resume_AI_Engineer.pdf`
 4. Commit and push — Vercel auto-deploys
 
 Do NOT keep a copy of the HTML in this repo (or anywhere else). One

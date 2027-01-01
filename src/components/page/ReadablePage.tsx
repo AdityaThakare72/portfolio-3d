@@ -155,7 +155,7 @@ function Header() {
             <ExploreButton compact />
           </span>
           <a
-            href="/Aditya_Thakare_Resume.pdf"
+            href="/Aditya_Thakare_Resume_AI_Engineer.pdf"
             download
             className="rounded-full bg-sky-700 px-3.5 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-sky-800 dark:bg-sky-400 dark:text-gray-950 dark:hover:bg-sky-300"
           >
@@ -239,7 +239,7 @@ function Hero() {
       </dl>
 
       <div className="mt-8 flex flex-wrap items-center gap-3">
-        <a href="/Aditya_Thakare_Resume.pdf" download className={primaryButton}>
+        <a href="/Aditya_Thakare_Resume_AI_Engineer.pdf" download className={primaryButton}>
           Download resume
         </a>
         <ExploreButton />
